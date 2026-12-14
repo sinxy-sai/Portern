@@ -1,0 +1,24 @@
+{
+  "name": "portern-ui",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "format": "prettier --write src build.mjs index.html tsconfig.json",
+    "build": "npm run check && node build.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/space-grotesk": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "lucide-react": "0.468.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "esbuild": "0.25.12",
+    "prettier": "3.5.3",
+    "typescript": "5.8.3"
+  }
+}

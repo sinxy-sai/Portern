@@ -1,0 +1,32 @@
+<p align="center"><img src="assets/Portern.png" width="92" alt="Portern tern icon"></p>
+<h1 align="center">Portern</h1>
+<p align="center"><strong>Get a desktop alert when enough GPUs are free for your next run.</strong></p>
+<p align="center">
+  <a href="https://github.com/sinxy-sai/Portern/releases/latest">Download for Windows x64</a> ·
+  <a href="README.md">简体中文</a> · <a href="LICENSE">Apache-2.0</a>
+</p>
+
+Portern monitors multiple Linux hosts over SSH from the Windows system tray. Check per-GPU memory, utilization, temperature, power and process counts. Track CPU, memory, disk, network traffic and connection status on machines with or without GPUs. Browse a read-only directory tree and copy remote paths.
+
+![Four simulated GPUs on the Portern dashboard, two of them idle](docs/dashboard.jpg)
+
+*The dashboard uses fictional hosts and synthetic samples. The v1.0 interface is in Simplified Chinese.*
+
+## Quick start
+
+1. Install the Windows OpenSSH client and Microsoft Edge WebView2 Runtime if needed. Download the release ZIP and its `.sha256` file. Compare `Get-FileHash .\Portern-v1.0.0-windows-x64.zip -Algorithm SHA256` against the checksum before extracting the archive.
+2. Verify the server fingerprint with its administrator. Check that your trusted SSH configuration works without a prompt, for example `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes lab-gpu 'echo ready'`. You can use a key, ssh-agent and a configured ProxyJump.
+3. Start `Portern.exe`. Choose **添加服务器** (Add server), select an alias or enter a host, and set the starting directory to `~` or an absolute path. Test with **测试连接**, then save. The disk reading is for the filesystem containing that directory.
+4. Choose **空闲提醒** (Idle alert) to set a GPU target. Close the window to keep monitoring. Click the tray icon or launch Portern again to bring it back. Choose **退出监控** in the tray menu to quit.
+
+Remote Linux hosts need SSH, `/proc`, `sh`, `awk`, `df` and fractional `sleep`. Directory listing uses GNU `find` or compatible `stat`. NVIDIA GPU support requires `nvidia-smi`. No persistent agent is installed on the server.
+
+An idle GPU has zero reported compute processes, at most 5% utilization and at least 90% memory reported free. Portern matches UUIDs across two consecutive samples before alerting. An alert does not reserve GPUs. Check the machine again before starting a job.
+
+## Data and builds
+
+Portern starts with an empty host list. It keeps configuration, up to 24 hours of samples, the most recent 200 events and WebView data in `%LOCALAPPDATA%\Portern`. Configuration can contain hostnames, usernames and key paths. Keep it private. The directory browser lists metadata only.
+
+On Windows x64 with Go 1.27.5, Node.js 24 and PowerShell, run `.\build.ps1 -Package` from the repository root. Find the executable, ZIP and SHA-256 file in `dist\`. See the [build and contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+
+The source and Tern artwork are licensed under [Apache-2.0](LICENSE). Trademark rights are reserved under section 6. See [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.txt).

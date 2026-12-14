@@ -1,0 +1,39 @@
+# 参与 Portern 开发
+
+欢迎用中文或英文反馈问题。涉及隐私或安全风险的内容请先阅读 [SECURITY.md](SECURITY.md)。
+
+## 本地运行
+
+在 Windows x64 准备 Go 1.27.5、Node.js 24、npm 和 PowerShell。运行桌面窗口还需 WebView2。应用使用 Go 调用 Wails 库，构建时无需另装 Wails CLI。
+
+```powershell
+.\build.ps1
+.\dist\Portern.exe
+```
+
+重新构建前，请从托盘退出正在使用该路径的 Portern。依赖没有变化时可运行 `.\build.ps1 -SkipInstall`。UI 在 `frontend/src`，Windows 托盘在 `tray_windows.go`，远程采集与目录清单脚本在 `remote`。版本号来自 `frontend/package.json`。
+
+## 提交前
+
+- 用 `gofmt` 整理变动的 Go 文件。前端可运行 `npm.cmd run format --prefix frontend`。
+- 运行 `.\build.ps1 -Package` 做完整构建。它包含类型检查、离线单元测试、`go vet`、图标和版本验证、依赖声明检查。配有兼容的 C 编译器时，还可以运行 `go test -race ./...`。
+- 更新依赖时，同步维护 `go.sum` 和 `frontend/package-lock.json`。安装新依赖后运行 `node scripts/notices.mjs`，检查随包分发的许可证变化。
+- 修改告警逻辑时，覆盖断线、数据缺失、UUID 变化和重复提醒。修改界面时，附上使用虚构数据的截图和复现步骤。
+- 请勿提交真实服务器、账号、密钥、配置、采样历史、未脱敏的截图或编译产物。不要在 CI 中添加访问私人主机的步骤。
+
+## 可选的 SSH 联调
+
+默认测试不发起 SSH 连接。只在你有权访问的测试主机上使用 `TestLiveReadOnly`。它会运行两次流式采样，读取起始目录清单，再做一次单次采样。先验证 SSH 主机指纹和免交互认证，再将下面的示例别名换成自己的测试别名。独立 SSH 配置可通过 `PORTERN_TEST_CONFIG` 指定本地绝对路径。
+
+```powershell
+$env:PORTERN_LIVE_TEST = '1'
+$env:PORTERN_TEST_HOST = 'lab-gpu'
+$env:PORTERN_TEST_ROOT = '~'
+try {
+    go test -count=1 -run '^TestLiveReadOnly$' .
+} finally {
+    Remove-Item Env:PORTERN_LIVE_TEST, Env:PORTERN_TEST_HOST, Env:PORTERN_TEST_ROOT
+}
+```
+
+提交 Pull Request 时请说明改动原因、验证方式和仍未验证的行为。贡献适用项目的 [Apache-2.0](LICENSE) 许可证。

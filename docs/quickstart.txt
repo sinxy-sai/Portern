@@ -1,0 +1,21 @@
+Portern  |  Windows x64
+
+打开 Portern.exe 即可启动，无需安装。Windows 需提供 OpenSSH 客户端和
+Microsoft Edge WebView2 运行时。远程主机需运行 Linux 并支持 SSH。
+
+1. 先在终端通过 OpenSSH 核对主机指纹，确认可用密钥免交互登录。
+2. 点击“添加服务器”，选择可信的 SSH 别名或填写主机、用户名和端口。
+   起始目录可用 ~ 或绝对路径。测试连接后保存。
+3. 在“资源监控”中查看状态。需要指定数量的空闲显卡时，打开“空闲提醒”。
+4. 关闭窗口后仍在系统托盘监控。再次启动可唤回窗口，右键托盘可完全退出。
+
+数据保存在 %LOCALAPPDATA%\Portern。请勿公开连接配置、密钥、历史文件或包含
+私人主机信息的截图。空闲状态只反映采样时刻，不会自动预留资源。
+
+项目与使用说明
+https://github.com/sinxy-sai/Portern
+
+Portern is a Windows tray monitor for Linux servers. Verify your SSH host key
+and configure non-interactive SSH authentication before adding a connection.
+Closing the window keeps monitoring active. Reopen from the tray, or use the
+tray menu to quit. See LICENSE, NOTICE and THIRD_PARTY_NOTICES.txt.

@@ -2,6 +2,8 @@
 
 欢迎用中文或英文反馈问题。涉及隐私或安全风险的内容请先阅读 [SECURITY.md](SECURITY.md)。
 
+外部贡献通过 Pull Request 提交，由[维护者](MAINTAINERS.md#简体中文)在合并前审查。涉及 SSH、数据保存、网络请求或诊断的改动，请说明数据流向和用户如何控制，并同步更新[隐私政策](PRIVACY.md#简体中文)。涉及构建、打包或签名的改动，请对照 [Code signing policy](CODE_SIGNING.md#简体中文) 核对来源、权限和校验方式。
+
 ## 本地运行
 
 在 Windows x64 准备 Go 1.27.5、Node.js 24、npm 和 PowerShell。运行桌面窗口还需 WebView2。应用使用 Go 调用 Wails 库，构建时无需另装 Wails CLI。

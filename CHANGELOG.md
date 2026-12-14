@@ -18,6 +18,8 @@ Portern 的首个 Windows x64 版本。通过本机 OpenSSH 查看 Linux 服务�
 
 首版程序未做 Windows 代码签名。请从本仓库 Releases 下载，使用对应的 `.sha256` 文件核对校验和。
 
+[Code signing policy](https://github.com/sinxy-sai/Portern/blob/main/CODE_SIGNING.md) · [隐私政策 / Privacy policy](https://github.com/sinxy-sai/Portern/blob/main/PRIVACY.md) · [维护者职责 / Maintainers](https://github.com/sinxy-sai/Portern/blob/main/MAINTAINERS.md)
+
 本机需要 OpenSSH 客户端与 WebView2 运行时。远程服务器需支持 Linux Shell 和免交互 SSH 认证。GPU 采样需要 `nvidia-smi`。当前界面为简体中文。空闲提醒只代表采样结果，不会预留显卡。
 
 [使用手册](https://github.com/sinxy-sai/Portern#readme) · [English quick start](https://github.com/sinxy-sai/Portern/blob/main/README.en.md)

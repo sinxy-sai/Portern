@@ -40,7 +40,9 @@ Portern 通过 SSH 监控多台 Linux 服务器。启动一次，关掉窗口，
 | 移除便携版 | 退出后删除原来解压的文件即可。 |
 | 清除本地数据 | 卸载会保留连接和历史，便于重装。如果不再使用任何版本，请先退出并备份需要的记录，再单独删除 `%LOCALAPPDATA%\Portern`。不要删除 SSH 目录。 |
 
-首版没有 Windows 代码签名。请从本仓库的 Releases 下载并[核对 SHA-256](#校验下载)。
+**v1.0.0 的安装程序和应用均未签名。** 请从本仓库的 Releases 下载并[核对 SHA-256](#校验下载)。后续版本的签名状态以各自的发布说明为准。
+
+[Code signing policy](CODE_SIGNING.md#简体中文)（代码签名政策） · [隐私政策](PRIVACY.md#简体中文) · [维护者职责](MAINTAINERS.md#简体中文)
 
 ## 第一次连接
 
@@ -66,7 +68,7 @@ Portern 通过 SSH 监控多台 Linux 服务器。启动一次，关掉窗口，
 - Portern 调用本机 OpenSSH，要求严格校验主机密钥。连接编辑器会从 `~/.ssh/config` 和 `~/.ssh/*.conf` 列出具体的 `Host` 声明，供你选择。只使用自己信任的 SSH 配置。
 - 配置、采样历史和 WebView 数据位于 `%LOCALAPPDATA%\Portern`。配置文件会记录主机、用户名和本地文件路径。Portern 不保存登录密码或私钥内容。
 - [采样脚本](remote/sample.sh)和[目录脚本](remote/list.sh)通过 SSH 运行。目录浏览只列出名称、类型、大小和修改时间，单次最多 50,000 项、8 MiB。目录清单只保存在当前页面内存中。
-- 界面与字体随程序打包。提交反馈前请遮盖地址、路径和账号，安全问题请参阅[安全说明](SECURITY.md)。
+- 界面与字体随程序打包。Portern 不向维护者发送监控数据。采样保留时间、WebView2 诊断和清除步骤见[隐私政策](PRIVACY.md#简体中文)。安全问题请[私下报告](SECURITY.md)。
 
 ## 校验下载
 

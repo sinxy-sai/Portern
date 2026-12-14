@@ -15,7 +15,7 @@ Portern monitors multiple Linux hosts over SSH from the Windows system tray. Che
 
 ## Quick start
 
-1. Download `Portern-Setup-x64.exe` and its `.sha256` file from [Releases](https://github.com/sinxy-sai/Portern/releases/latest). This release is unsigned. Check `Get-FileHash .\Portern-Setup-x64.exe -Algorithm SHA256` against the checksum. Run the installer, choose whether to create a desktop shortcut, and launch Portern from Start. Setup checks for WebView2 Runtime and OpenSSH Client. For portable use, extract the Windows x64 ZIP instead.
+1. Download `Portern-Setup-x64.exe` and its `.sha256` file from [Releases](https://github.com/sinxy-sai/Portern/releases/latest). **The v1.0.0 installer and application are unsigned.** Follow the [Code signing policy](CODE_SIGNING.md) to verify your download. Run the installer, choose whether to create a desktop shortcut, and launch Portern from Start. Setup checks for WebView2 Runtime and OpenSSH Client. For portable use, extract the Windows x64 ZIP instead.
 2. Verify the server fingerprint with its administrator. Check that your trusted SSH configuration works without a prompt, for example `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes lab-gpu 'echo ready'`. You can use a key, ssh-agent and a configured ProxyJump.
 3. Start `Portern.exe`. Choose **添加服务器** (Add server), select an alias or enter a host, and set the starting directory to `~` or an absolute path. Test with **测试连接**, then save. The disk reading is for the filesystem containing that directory.
 4. Choose **空闲提醒** (Idle alert) to set a GPU target. Close the window to keep monitoring. Click the tray icon or launch Portern again to bring it back. Choose **退出监控** in the tray menu to quit.
@@ -30,7 +30,9 @@ Quit from the tray before updating or uninstalling. To update, run the new insta
 
 ## Data and builds
 
-Portern starts with an empty host list. It keeps configuration, up to 24 hours of samples, the most recent 200 events and WebView data in `%LOCALAPPDATA%\Portern`. Configuration can contain hostnames, usernames and key paths. Keep it private. The directory browser lists metadata only.
+Portern starts with an empty host list. It stores configuration, trend data, the most recent 200 events and WebView data in `%LOCALAPPDATA%\Portern`. The 24-hour chart window can be shorter than the time data remains on disk. Configuration can contain hostnames, usernames and key paths. Keep it private. The directory browser lists metadata only.
+
+See the [Privacy policy](PRIVACY.md) for connections, retention and deletion, and [Maintainers and responsibilities](MAINTAINERS.md) for review and release approvals.
 
 On Windows x64 with Go 1.27.5, Node.js 24 and PowerShell, run `.\build.ps1 -Package` from the repository root. Packaging downloads and verifies [Inno Setup](https://jrsoftware.org/inno-setup) 7.1.1 into `.local` on first use. Find the installer, portable ZIP and both SHA-256 files in `dist\`. See the [build and contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
 

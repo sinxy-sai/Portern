@@ -2,7 +2,9 @@
 
 请在报告中注明 Portern 版本、Windows 版本、远端系统类型、影响范围，以及使用虚构主机和目录即可重现的最小步骤。
 
-如仓库的 **Security → Report a vulnerability** 入口可用，请通过它私下报告安全问题。入口不可用时，可以先提交仅请求私下联系渠道的 Issue。请勿在公开 Issue、日志或截图中披露漏洞细节、个人路径、服务器地址、SSH 配置、密钥或采样历史。
+漏洞、意外数据泄露、下载摘要或签名异常请通过 [Security → Report a vulnerability](https://github.com/sinxy-sai/Portern/security) 私下报告。下载问题请附发布页、文件名、预期和实测的 SHA-256 或签名状态。入口不可用时，可以先提交仅请求私下联系渠道的 Issue。请勿在公开 Issue、日志或截图中披露漏洞细节、个人路径、服务器地址、SSH 配置、密钥或采样历史。
+
+[隐私政策](PRIVACY.md#简体中文) · [Code signing policy](CODE_SIGNING.md#简体中文) · [维护者职责](MAINTAINERS.md#简体中文)
 
 ## 运行前了解
 
@@ -13,4 +15,6 @@
 
 ## Reporting privately
 
-Use **Security → Report a vulnerability** if enabled. Otherwise, request a private contact channel in an issue without disclosing sensitive details. Include the affected version and a minimal example using fictional data. Never attach credentials, SSH configuration, personal hostnames or unredacted logs.
+Use [Security → Report a vulnerability](https://github.com/sinxy-sai/Portern/security) for vulnerabilities, suspected data exposure or unexpected checksums and signatures. Include the affected version and a minimal example using fictional data. For a download, include the release URL, filename and expected and actual digest or signature status. If private reporting is unavailable, request a private contact channel in an issue without disclosing sensitive details. Never attach credentials, SSH configuration, personal hostnames or unredacted logs.
+
+[Privacy policy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md) · [Maintainers and responsibilities](MAINTAINERS.md)

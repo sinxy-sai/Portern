@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUp,
+  ArrowLeft,
+  ArrowRight,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -22,8 +24,10 @@ import {
 } from 'lucide-react'
 import { address, api, dateText, errorText, nowText, unit, type Entry, type Server } from './api'
 import { Empty, PageTitle, Spinner, type Toast } from './ui'
+import { HostName } from './Navigation'
 
 type Content = { rows?: Entry[]; error?: string }
+const natural = new Intl.Collator('zh-CN', { numeric: true })
 const join = (p: string, name: string) => (p ? p + '/' + name : name)
 const parent = (p: string) => p.slice(0, Math.max(0, p.lastIndexOf('/')))
 function iconFor(row: Entry) {
@@ -42,17 +46,26 @@ function iconFor(row: Entry) {
   return <Icon size={17} />
 }
 
-export function Files({
+export const Files = memo(function Files({
   server: s,
   toast,
-  switcher,
+  switchHost,
 }: {
   server: Server
   toast: Toast
-  switcher: React.ReactNode
+  switchHost: () => void
 }) {
   const [cache, store] = useState<Record<string, Content>>({})
-  const [active, select] = useState('')
+  const [trail, navigate] = useState({ paths: [''], index: 0 })
+  const active = trail.paths[trail.index]
+  const find = useRef<HTMLInputElement>(null)
+  const crumbs = useRef<HTMLDivElement>(null)
+  const currentBranch = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = crumbs.current
+    if (el) el.scrollLeft = el.scrollWidth
+    currentBranch.current?.scrollIntoView({ block: 'nearest' })
+  }, [active])
   const [expanded, expand] = useState<Set<string>>(() => new Set(['']))
   const [hidden, setHidden] = useState(false)
   const [filter, search] = useState('')
@@ -81,8 +94,13 @@ export function Files({
     request('')
   }, [request])
   const entry = (path: string): Content | undefined => (Object.hasOwn(cache, path) ? cache[path] : undefined)
-  const go = (path: string) => {
-    select(path)
+  const go = (path: string, mode: 'open' | 'back' | 'forward' | 'reset' = 'open') => {
+    if (mode === 'reset') navigate({ paths: [path], index: 0 })
+    else if (mode !== 'open') navigate({ ...trail, index: trail.index + (mode === 'back' ? -1 : 1) })
+    else if (path !== active) {
+      const paths = [...trail.paths.slice(0, trail.index + 1), path].slice(-80)
+      navigate({ paths, index: paths.length - 1 })
+    }
     search('')
     setLimit(160)
     pane.current?.scrollTo(0, 0)
@@ -94,19 +112,39 @@ export function Files({
     })
     if (!entry(path)?.rows) request(path)
   }
-  const toggle = (path: string) => {
-    if (!expanded.has(path)) {
-      go(path)
-      return
+  const travel = (delta: -1 | 1) => {
+    const target = trail.paths[trail.index + delta]
+    if (target !== undefined) go(target, delta === -1 ? 'back' : 'forward')
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.isComposing || document.querySelector('dialog[open]')) return
+      if (e.ctrlKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        find.current?.focus()
+        find.current?.select()
+      }
+      if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp')) {
+        e.preventDefault()
+        if (e.key === 'ArrowUp') {
+          if (active) go(parent(active))
+        } else travel(e.key === 'ArrowLeft' ? -1 : 1)
+      }
     }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  const toggle = (path: string) => {
+    if (!expanded.has(path) && !entry(path)?.rows) request(path)
     expand((old) => {
       const next = new Set(old)
-      next.delete(path)
+      if (next.has(path)) next.delete(path)
+      else next.add(path)
       return next
     })
   }
   const pathText = (p: string) => (s.root === '/' ? '/' + p : join(s.root, p).replace(/\/$/, ''))
-  const show = (e: Entry) => hidden || !e.name.startsWith('.')
+  const show = useCallback((e: Entry) => hidden || !e.name.startsWith('.'), [hidden])
   const copy = (p: string) =>
     api
       .Copy(pathText(p))
@@ -115,24 +153,39 @@ export function Files({
   const parts = active ? active.split('/') : []
   const current = entry(active)
   const loadingDir = !current?.rows && !current?.error
-  const rows = (current?.rows ?? [])
-    .filter((e) => show(e) && e.name.toLowerCase().includes(filter.toLowerCase()))
-    .sort((a, b) => {
-      if ((a.kind === 'd') !== (b.kind === 'd')) return a.kind === 'd' ? -1 : 1
-      const v = sort === 'name' ? a.name.localeCompare(b.name, 'zh-CN', { numeric: true }) : a[sort] - b[sort]
-      return asc ? v : -v
-    })
+  const rows = useMemo(() => {
+    const needle = filter.toLowerCase()
+    return (current?.rows ?? [])
+      .filter((e) => show(e) && e.name.toLowerCase().includes(needle))
+      .sort((a, b) => {
+        if ((a.kind === 'd') !== (b.kind === 'd')) return a.kind === 'd' ? -1 : 1
+        const v = sort === 'name' ? natural.compare(a.name, b.name) : a[sort] - b[sort]
+        return asc ? v : -v
+      })
+  }, [current?.rows, filter, sort, asc, show])
   function branch(path: string, name: string, depth: number): React.ReactNode {
     const dir = entry(path)
     const isOpen = expanded.has(path)
-    const dirs = dir?.rows?.filter((e) => e.kind === 'd' && show(e)) ?? []
+    const dirs: Entry[] = []
+    if (isOpen && dir?.rows)
+      for (const e of dir.rows) {
+        if (e.kind === 'd' && show(e)) dirs.push(e)
+        if (dirs.length > 250) break
+      }
     return (
       <div key={path}>
         <div
           className={'branch' + (active === path ? ' active' : '')}
+          ref={active === path ? currentBranch : null}
+          aria-current={active === path ? 'location' : undefined}
           style={{ paddingLeft: Math.min(depth * 13, 116) + 3 }}
         >
-          <button aria-expanded={isOpen} title={isOpen ? '折叠' : '展开'} onClick={() => toggle(path)}>
+          <button
+            aria-expanded={isOpen}
+            aria-label={(isOpen ? '折叠' : '展开') + name}
+            title={isOpen ? '折叠' : '展开'}
+            onClick={() => toggle(path)}
+          >
             {isOpen && dir && !dir.rows && !dir.error ? (
               <LoaderCircle size={14} className="spin" />
             ) : isOpen ? (
@@ -146,6 +199,11 @@ export function Files({
             <span className="ellipsis">{name}</span>
           </button>
         </div>
+        {isOpen && dir?.error && (
+          <button className="link more" title={dir.error} onClick={() => request(path)}>
+            读取失败，重试
+          </button>
+        )}
         {isOpen && dirs.slice(0, 250).map((e) => branch(join(path, e.name), e.name, depth + 1))}
         {isOpen && dirs.length > 250 && (
           <button className="sub more" onClick={() => go(path)}>
@@ -172,7 +230,7 @@ export function Files({
         title="文件浏览"
         sub={
           <>
-            {switcher}
+            <HostName name={s.name} search={switchHost} />
             <i />
             <span className="ellipsis">{address(s)}</span>
           </>
@@ -189,18 +247,34 @@ export function Files({
       </PageTitle>
       <div className="card browser">
         <header>
-          <button className="icon" disabled={!active} onClick={() => go(parent(active))} title="上一级">
+          <button
+            className="icon"
+            disabled={trail.index === 0}
+            onClick={() => travel(-1)}
+            title="后退 · Alt+←"
+          >
+            <ArrowLeft />
+          </button>
+          <button
+            className="icon"
+            disabled={trail.index === trail.paths.length - 1}
+            onClick={() => travel(1)}
+            title="前进 · Alt+→"
+          >
+            <ArrowRight />
+          </button>
+          <button
+            className="icon"
+            disabled={!active}
+            onClick={() => go(parent(active))}
+            title="上一级 · Alt+↑"
+          >
             <ArrowUp />
           </button>
           <button className="icon" disabled={loadingDir} onClick={() => request(active)} title="刷新目录">
             <RefreshCw className={loadingDir ? 'spin' : ''} />
           </button>
-          <div
-            className="crumbs"
-            ref={(el) => {
-              if (el) el.scrollLeft = el.scrollWidth
-            }}
-          >
+          <div className="crumbs" ref={crumbs}>
             <button onClick={() => go('')} title={s.root}>
               <FolderTree size={16} />
               {s.root}
@@ -215,9 +289,11 @@ export function Files({
           <button
             className={'icon' + (hidden ? ' active' : '')}
             onClick={() => {
-              if (hidden && parts.some((p) => p.startsWith('.'))) go('')
+              if (hidden && trail.paths.some((p) => p.split('/').some((part) => part.startsWith('.'))))
+                go(parts.some((p) => p.startsWith('.')) ? '' : active, 'reset')
               setHidden(!hidden)
             }}
+            aria-pressed={hidden}
             title={hidden ? '隐藏点文件' : '显示隐藏文件'}
           >
             {hidden ? <Eye /> : <EyeOff />}
@@ -226,9 +302,13 @@ export function Files({
             <Search size={15} />
             <input
               type="search"
+              ref={find}
+              aria-label="搜索当前目录"
+              title="搜索当前目录 · Ctrl+F"
               placeholder="搜索当前目录"
               value={filter}
               onChange={(e) => {
+                pane.current?.scrollTo(0, 0)
                 search(e.target.value)
                 setLimit(160)
               }}
@@ -299,11 +379,18 @@ export function Files({
               )}
             </div>
             <footer>
-              {rows.length} 项<span>{hidden ? '已显示隐藏文件' : '不含隐藏文件'}</span>
+              {loadingDir
+                ? '正在读取…'
+                : current?.error
+                  ? '读取失败'
+                  : filter
+                    ? rows.length + ' 项匹配'
+                    : rows.length + ' 项'}
+              <span>{hidden ? '已显示隐藏文件' : '不含隐藏文件'}</span>
             </footer>
           </section>
         </div>
       </div>
     </div>
   )
-}
+})

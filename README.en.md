@@ -9,13 +9,16 @@
 
 Portern monitors multiple Linux hosts over SSH from the Windows system tray. Check per-GPU memory, utilization, temperature, power and process counts. Track CPU, memory, disk, network traffic and connection status on machines with or without GPUs. Browse a read-only directory tree and copy remote paths.
 
-![Four simulated GPUs on the Portern dashboard, two of them idle](docs/dashboard.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
+  <img src="docs/dashboard.png" alt="Four servers in the sidebar. GPUs 1 and 3 are idle on the selected host.">
+</picture>
 
-*The dashboard uses fictional hosts and synthetic samples. The v1.0 interface is in Simplified Chinese.*
+*The dashboard uses fictional hosts and synthetic samples. The interface is in Simplified Chinese.* [Light](docs/dashboard.png) · [Dark](docs/dashboard-dark.png)
 
 ## Quick start
 
-1. Download `Portern-Setup-x64.exe` and its `.sha256` file from [Releases](https://github.com/sinxy-sai/Portern/releases/latest). **The v1.0.0 installer and application are unsigned.** Follow the [Code signing policy](CODE_SIGNING.md) to verify your download. Run the installer, choose whether to create a desktop shortcut, and launch Portern from Start. Setup checks for WebView2 Runtime and OpenSSH Client. For portable use, extract the Windows x64 ZIP instead.
+1. Download `Portern-Setup-x64.exe` and its `.sha256` file from [Releases](https://github.com/sinxy-sai/Portern/releases/latest). **The v1.1.0 installer and application are unsigned.** Follow the [Code signing policy](CODE_SIGNING.md) to verify your download. Run the installer, choose whether to create a desktop shortcut, and launch Portern from Start. Setup checks for WebView2 Runtime and OpenSSH Client. For portable use, extract the Windows x64 ZIP instead.
 2. Verify the server fingerprint with its administrator. Check that your trusted SSH configuration works without a prompt, for example `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes lab-gpu 'echo ready'`. You can use a key, ssh-agent and a configured ProxyJump.
 3. Start `Portern.exe`. Choose **添加服务器** (Add server), select an alias or enter a host, and set the starting directory to `~` or an absolute path. Test with **测试连接**, then save. The disk reading is for the filesystem containing that directory.
 4. Choose **空闲提醒** (Idle alert) to set a GPU target. Close the window to keep monitoring. Click the tray icon or launch Portern again to bring it back. Choose **退出监控** in the tray menu to quit.
@@ -23,6 +26,12 @@ Portern monitors multiple Linux hosts over SSH from the Windows system tray. Che
 Remote Linux hosts need SSH, `/proc`, `sh`, `awk`, `df` and fractional `sleep`. Directory listing uses GNU `find` or compatible `stat`. NVIDIA GPU support requires `nvidia-smi`. No persistent agent is installed on the server.
 
 An idle GPU has zero reported compute processes, at most 5% utilization and at least 90% memory reported free. Portern matches UUIDs across two consecutive samples before alerting. An alert does not reserve GPUs. Check the machine again before starting a job.
+
+## Daily use
+
+- Press **Ctrl+K** to find a host by name, SSH alias or address. Press **Ctrl+B** to toggle the sidebar or **Ctrl+,** to select a light, dark or system theme.
+- Switch between GPU cards and a list. **复制卡号** copies idle GPU indices such as `1,3`. Portern disables copying when samples are stale or incomplete, or monitoring is paused or offline.
+- In **文件浏览** (Files), use **Ctrl+F** to search the current directory, **Alt+Left / Right** to move through history and **Alt+Up** to go up a directory.
 
 ## Updates and removal
 

@@ -65,6 +65,7 @@ export type Entry = { name: string; kind: string; size: number; mtime: number }
 export type Activity = { at: number; serverId: string; name: string; kind: string; message: string }
 export type View = { nodes: NodeState[]; events: Activity[] | null; quiet: boolean; warning: string }
 export type Page = 'monitor' | 'files' | 'servers' | 'events' | 'settings'
+export type Theme = 'system' | 'light' | 'dark'
 
 interface Bridge {
   State(): Promise<View>
@@ -90,6 +91,9 @@ declare global {
       EventsOn(name: string, fn: () => void): () => void
       WindowMinimise(): void
       WindowToggleMaximise(): void
+      WindowSetSystemDefaultTheme(): void
+      WindowSetLightTheme(): void
+      WindowSetDarkTheme(): void
     }
   }
 }

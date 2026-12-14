@@ -1,7 +1,7 @@
 {
   "name": "portern-ui",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": {
     "check": "tsc --noEmit",
     "format": "prettier --write src build.mjs index.html tsconfig.json",

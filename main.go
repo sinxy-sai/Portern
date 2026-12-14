@@ -169,11 +169,11 @@ func run() error {
 	}
 	return wails.Run(&options.App{
 		Title: "Portern", Width: 1260, Height: 842, MinWidth: 960, MinHeight: 640, Frameless: true, HideWindowOnClose: true,
-		BackgroundColour: options.NewRGB(244, 249, 255),
+		BackgroundColour: options.NewRGB(246, 246, 247),
 		AssetServer:      &assetserver.Options{Assets: ui},
 		Bind:             []interface{}{a}, OnStartup: a.startup, OnShutdown: a.shutdown,
 		OnDomReady:         func(ctx context.Context) { a.startOnce.Do(func() { <-a.ready; a.changed(nil) }) },
-		Windows:            &win.Options{Theme: win.Light, WebviewUserDataPath: filepath.Join(dir, "WebView2"), OnResume: func() { go func() { <-a.ready; a.Refresh("") }() }},
+		Windows:            &win.Options{Theme: win.SystemDefault, WebviewUserDataPath: filepath.Join(dir, "WebView2"), OnResume: func() { go func() { <-a.ready; a.Refresh("") }() }},
 		DragAndDrop:        &options.DragAndDrop{DisableWebViewDrop: true},
 		SingleInstanceLock: &options.SingleInstanceLock{UniqueId: "f8bcfd98-1370-49a4-904e-7220c584f135", OnSecondInstanceLaunch: func(options.SecondInstanceData) { a.show() }},
 	})

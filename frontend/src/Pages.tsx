@@ -1,4 +1,8 @@
+import { useState } from 'react'
 import {
+  Laptop,
+  Sun,
+  Moon,
   Bell,
   BellOff,
   BellRing,
@@ -33,11 +37,13 @@ import {
   type Activity,
   type NodeState,
   type Server as Config,
+  type Theme,
   type View,
 } from './api'
 import { Empty, PageTitle, Status, Toggle, type Toast } from './ui'
 
 type Props = {
+  toast: Toast
   nodes: NodeState[]
   now: number
   add: () => void
@@ -47,13 +53,22 @@ type Props = {
   remove: (s: Config) => void
   save: (s: Config) => void
 }
-export function Connections({ nodes, now, add, go, edit, alerts, remove, save }: Props) {
+export function Connections({ nodes, now, add, go, edit, alerts, remove, save, toast }: Props) {
   const online = nodes.filter((n) => n.state === 'online' && !stale(n, now)).length
   return (
     <>
       <PageTitle title="连接管理" sub={online + ' 台在线，共 ' + nodes.length + ' 台服务器'}>
-        <button className="btn" onClick={() => api.Refresh('')}>
-          <RefreshCw />
+        <button
+          className="btn"
+          disabled={!nodes.some((n) => !n.server.paused && !n.busy)}
+          onClick={() =>
+            api
+              .Refresh('')
+              .then(() => toast('已请求刷新所有启用的连接'))
+              .catch((e) => toast(errorText(e), 'error'))
+          }
+        >
+          <RefreshCw className={nodes.some((n) => n.busy) ? 'spin' : ''} />
           全部刷新
         </button>
         <button className="btn primary" onClick={add}>
@@ -99,7 +114,7 @@ export function Connections({ nodes, now, add, go, edit, alerts, remove, save }:
                 {n.error || '每 ' + s.interval + ' 秒采样' + (m ? '　·　' + elapsed(m.at, now) + '更新' : '')}
               </div>
               <footer>
-                <button className="text-btn" onClick={() => go(s, true)}>
+                <button className="text-btn" title="浏览文件" onClick={() => go(s, true)}>
                   <FolderOpen size={16} />
                   浏览文件
                 </button>
@@ -151,6 +166,22 @@ export function Events({
   quiet: boolean
   toggle: () => void
 }) {
+  const [filter, setFilter] = useState('all')
+  const categories = [
+    ['all', '全部'],
+    ['idle', '空闲提醒'],
+    ['connection', '连接变化'],
+    ['warning', '异常'],
+  ]
+  const shown = events.filter(
+    (e) =>
+      filter === 'all' ||
+      (filter === 'warning'
+        ? e.kind === 'offline' || e.kind === 'warning'
+        : filter === 'connection'
+          ? ['online', 'offline', 'paused'].includes(e.kind)
+          : e.kind === 'idle'),
+  )
   return (
     <>
       <PageTitle title="活动记录" sub="记录最近 200 条连接状态变化与资源提醒">
@@ -159,11 +190,28 @@ export function Events({
           {quiet ? '关闭免打扰' : '开启免打扰'}
         </button>
       </PageTitle>
+      <div className="event-controls">
+        <div className="segment" role="group" aria-label="筛选活动">
+          {categories.map(([key, title]) => (
+            <button
+              key={key}
+              aria-pressed={filter === key}
+              className={filter === key ? 'active' : ''}
+              onClick={() => setFilter(key)}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+        <small>{shown.length} 条</small>
+      </div>
       <div className="card events">
         {!events.length ? (
           <Empty icon={History} title="暂无活动" text="连接变化和空闲提醒将在这里显示。" />
+        ) : !shown.length ? (
+          <Empty icon={History} title="没有此类记录" text="可以切换到其他分类查看。" />
         ) : (
-          events.map((e, i) => {
+          shown.map((e, i) => {
             const Icon = eventIcons[e.kind] || Info
             return (
               <button className="event" key={i} onClick={() => open(e.serverId)}>
@@ -188,6 +236,8 @@ export function Events({
 }
 
 export function Settings({
+  theme,
+  changeTheme,
   reduce,
   systemStill,
   toggleMotion,
@@ -196,6 +246,8 @@ export function Settings({
   toast,
   manage,
 }: {
+  theme: Theme
+  changeTheme: (t: Theme) => void
   reduce: boolean
   systemStill: boolean
   toggleMotion: () => void
@@ -209,8 +261,33 @@ export function Settings({
       <PageTitle title="偏好设置" sub={'Portern　·　Windows 桌面端　' + __PORTERN_VERSION__} />
       <section className="card prefs">
         <header>
-          <h3>显示与通知</h3>
+          <h3>外观与通知</h3>
         </header>
+        <div className="setting">
+          <div>
+            <b>外观模式</b>
+            <p>可与 Windows 的应用颜色模式同步。</p>
+          </div>
+          <div className="segment appearance" role="group" aria-label="外观模式">
+            {(
+              [
+                { id: 'system', label: '跟随系统', icon: Laptop },
+                { id: 'light', label: '浅色', icon: Sun },
+                { id: 'dark', label: '深色', icon: Moon },
+              ] as const
+            ).map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                className={theme === id ? 'active' : ''}
+                aria-pressed={theme === id}
+                onClick={() => changeTheme(id)}
+              >
+                <Icon size={15} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="setting">
           <div>
             <b>减少动效</b>
@@ -273,8 +350,23 @@ export function Settings({
       </section>
       <section className="card prefs">
         <header>
-          <h3>采集与存储</h3>
+          <h3>快捷键与数据</h3>
         </header>
+        <div className="setting shortcuts">
+          <div>
+            <b>键盘快捷键</b>
+            <p>
+              <kbd>Ctrl K</kbd> 切换服务器　<kbd>Ctrl B</kbd> 侧栏　<kbd>Ctrl 1–4</kbd> 切换页面　
+              <kbd>Ctrl ,</kbd> 偏好设置
+            </p>
+            <p>
+              <kbd>Ctrl F</kbd> 搜索当前目录　<kbd>Alt ← / →</kbd> 后退或前进　<kbd>Alt ↑</kbd> 上一级
+            </p>
+            <p>
+              选中趋势图后，用 <kbd>←</kbd> <kbd>→</kbd> 逐点查看采样。
+            </p>
+          </div>
+        </div>
         <div className="setting">
           <div>
             <b>只读 SSH 采集</b>
@@ -284,10 +376,7 @@ export function Settings({
         <div className="setting">
           <div>
             <b>本地记录</b>
-            <p>
-              连接配置、最近 24 小时的采样及活动记录保存在
-              %LOCALAPPDATA%\Portern。目录清单仅在当前页面内存中保留。
-            </p>
+            <p>连接配置、采样历史及活动记录保存在 %LOCALAPPDATA%\Portern。目录清单仅在当前页面内存中保留。</p>
           </div>
         </div>
       </section>

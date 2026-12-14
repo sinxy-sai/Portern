@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { Check, ChevronRight, X, LoaderCircle, Info, Copy, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { CircleAlert, Check, ChevronRight, X, LoaderCircle, Info, Copy, type LucideIcon } from 'lucide-react'
 import { api, errorText, statuses, type NodeState } from './api'
 
 export type Toast = (msg: string, kind?: 'error' | 'success') => void
@@ -106,19 +106,37 @@ export function PageTitle({ title, sub, children }: { title: string; sub: ReactN
   )
 }
 export function CopyButton({ text, toast }: { text: string; toast: Toast }) {
+  const [feedback, setFeedback] = useState('')
+  useEffect(() => {
+    if (!feedback) return
+    const timeout = window.setTimeout(() => setFeedback(''), 2000)
+    return () => clearTimeout(timeout)
+  }, [feedback])
   return (
     <button
-      title="复制"
+      title={feedback || '复制'}
       className="icon"
       onClick={(e) => {
         e.stopPropagation()
         api
           .Copy(text)
-          .then(() => toast('已复制到剪贴板'))
-          .catch((e) => toast(errorText(e), 'error'))
+          .then(() => {
+            setFeedback('已复制')
+            toast('已复制到剪贴板')
+          })
+          .catch((e) => {
+            setFeedback(errorText(e))
+            toast(errorText(e), 'error')
+          })
       }}
     >
-      <Copy size={15} />
+      {feedback === '已复制' ? (
+        <Check color="var(--blue)" size={15} />
+      ) : feedback ? (
+        <CircleAlert size={15} />
+      ) : (
+        <Copy size={15} />
+      )}
     </button>
   )
 }

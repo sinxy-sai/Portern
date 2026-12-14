@@ -2,7 +2,7 @@
 
 [简体中文](#简体中文) · [Code signing policy](CODE_SIGNING.md) · [Maintainers](MAINTAINERS.md)
 
-**14 December 2026 · Windows installer and portable edition, v1.0.0**
+**14 December 2026 · Windows installer and portable edition, v1.1.0**
 
 Portern monitors the Linux servers you choose. No Portern account is required. The app has no built-in analytics, automatic update check or crash uploader. Portern does not send your SSH settings, server data or usage statistics to the maintainer. The interface and fonts ship with the app.
 
@@ -23,9 +23,9 @@ Both editions share `%LOCALAPPDATA%\Portern`. The JSON files are readable text. 
 | `config.json` | Connection IDs and names, hosts, ports, SSH users, config and key **paths**, starting directories, sampling and alert settings. Saved until edited or removed. Portern does not store login passwords or private key contents. |
 | `history.json` | Per connection, timestamps, CPU and memory use, average GPU utilization, free GPU count and network rates. The chart covers 24 hours, capped at 6,000 samples. Loading and appending trim samples in memory. Older data can remain on disk until a later write, especially while paused or closed. Raw GPU process IDs and directory listings are excluded. |
 | `history.json` events | The latest 200 events across all connections, including times, connection IDs, names and messages. They can outlast the chart window. |
-| `WebView2` folder | Runtime profile and cache, including the last selected connection ID and motion preference in local storage. These can persist until you clear the profile. |
+| `WebView2` folder | Runtime profile and cache. Local storage remembers the last selected connection ID, theme, sidebar visibility, GPU layout and motion preference. These can persist until you clear the profile. |
 
-Tray text and desktop notifications may show connection names and GPU status. Copying a path or GPU UUID puts it on the Windows clipboard. Windows clipboard history or sync may retain it according to your settings.
+Tray text and desktop notifications may show connection names and GPU status. Copying a path, GPU UUID or idle GPU indices puts the selected information on the Windows clipboard. Windows clipboard history or sync may retain it according to your settings.
 
 ## Your controls
 
@@ -41,7 +41,7 @@ GitHub hosts the repository, downloads and reports under the [GitHub Privacy Sta
 
 ## 简体中文
 
-**Portern 隐私政策 · 2026 年 12 月 14 日 · 适用于 Windows v1.0.0 安装版和便携版**
+**Portern 隐私政策 · 2026 年 12 月 14 日 · 适用于 Windows v1.1.0 安装版和便携版**
 
 Portern 监控你选择的 Linux 服务器。使用时无需注册 Portern 账号。程序内置界面和字体，没有接入使用分析、自动更新检查或崩溃上报服务，不向维护者发送 SSH 配置、服务器数据或使用统计。
 
@@ -62,9 +62,9 @@ Portern 监控你选择的 Linux 服务器。使用时无需注册 Portern 账�
 | `config.json` | 连接 ID、名称、主机、端口、用户名、SSH 配置文件和密钥文件的路径、起始目录、采样与提醒设置，保留到修改或移除。Portern 不保存登录密码或私钥内容。 |
 | `history.json` | 每台主机的时间、CPU 与内存使用率、GPU 平均利用率、空闲卡数和网络速率。趋势窗口为 24 小时，每台最多 6,000 个采样点。加载或追加时在内存中裁剪，旧数据可能留在磁盘上直到下一次写入，尤其在暂停或退出期间。历史不含原始 GPU 进程 ID 或目录清单。 |
 | 同一文件中的活动记录 | 所有连接合计最近 200 条事件，含时间、连接 ID、名称和消息，可能早于 24 小时。 |
-| `WebView2` 目录 | 运行时配置与缓存，本地存储中包括上次选择的连接 ID 和动效偏好，可能保留到清除整个数据目录。 |
+| `WebView2` 目录 | 运行时配置与缓存。本地存储会记住上次选择的连接 ID、外观模式、侧栏展开状态、显卡布局和动效偏好，可能保留到清除整个数据目录。 |
 
-托盘提示和桌面通知可能显示连接名称与 GPU 状态。复制路径或 GPU UUID 时会写入 Windows 剪贴板。系统可能按你的设置保留或同步剪贴板历史。
+托盘提示和桌面通知可能显示连接名称与 GPU 状态。复制路径、GPU UUID 或空闲卡号时，所选信息会写入 Windows 剪贴板。系统可能按你的设置保留或同步剪贴板历史。
 
 ### 暂停与清除
 

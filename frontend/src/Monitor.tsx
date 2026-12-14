@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
+  Copy,
+  LayoutGrid,
+  Rows3,
   Bell,
   BellRing,
   Boxes,
@@ -17,7 +20,6 @@ import {
   RefreshCw,
   ServerCrash,
   Settings2,
-  Terminal,
   Thermometer,
   Zap,
   type LucideIcon,
@@ -98,11 +100,10 @@ function Roll({ value }: { value: string }) {
 function Rotor({ load }: { load: number }) {
   return (
     <svg className="rotor" viewBox="-32 -32 64 64" fill="none" aria-hidden="true">
-      <circle r="28" stroke="currentColor" opacity=".10" strokeWidth="3.5" />
+      <circle r="28" stroke="var(--track)" strokeWidth="3.5" />
       <circle
         r="28"
         stroke="currentColor"
-        opacity=".8"
         strokeWidth="3.5"
         strokeLinecap="round"
         pathLength="100"
@@ -130,7 +131,6 @@ function Rotor({ load }: { load: number }) {
             key={i}
             d="M-1 -6 Q-12 -11 -8 -18 Q-2 -22 4 -20 Q-4 -17 2 -6Z"
             fill="currentColor"
-            opacity={load > 0 ? 0.78 : 0.45}
             transform={'rotate(' + i * 40 + ')'}
           />
         ))}
@@ -144,17 +144,19 @@ function GPUCard({
   open,
   highlight,
   active,
+  historical,
 }: {
   g: GPU
   open: () => void
   highlight: (id: string) => void
   active: boolean
+  historical: boolean
 }) {
   return (
     <button
       className={'gpu ' + g.state + (active ? ' picked' : '')}
       onClick={open}
-      title="查看显卡详情"
+      title={historical ? '查看上次采样详情' : '查看显卡详情'}
       onFocus={() => highlight(g.uuid)}
       onBlur={() => highlight('')}
       onMouseEnter={() => highlight(g.uuid)}
@@ -165,7 +167,7 @@ function GPUCard({
         <h3>GPU {g.index}</h3>
         <span className={'pill ' + g.state}>
           <i className="dot" />
-          {gpuStates[g.state]}
+          {historical ? '历史' : gpuStates[g.state]}
         </span>
         <ArrowUpRight size={15} />
       </header>
@@ -206,7 +208,17 @@ function GPUCard({
     </button>
   )
 }
-function GPUDetail({ g, close, toast }: { g: GPU; close: () => void; toast: Toast }) {
+function GPUDetail({
+  g,
+  close,
+  toast,
+  historical,
+}: {
+  historical: boolean
+  g: GPU
+  close: () => void
+  toast: Toast
+}) {
   const rows = [
     ['可用显存', g.free < 0 ? '未知' : g.free + ' MiB'],
     ['已用显存', g.used < 0 ? '未知' : g.used + ' MiB'],
@@ -219,7 +231,11 @@ function GPUDetail({ g, close, toast }: { g: GPU; close: () => void; toast: Toas
     ['UUID', g.uuid],
   ]
   return (
-    <Modal title={'GPU ' + g.index + ' · ' + gpuStates[g.state]} icon={Microchip} close={close}>
+    <Modal
+      title={'GPU ' + g.index + ' · ' + (historical ? '历史快照 · ' : '') + gpuStates[g.state]}
+      icon={Microchip}
+      close={close}
+    >
       <div className="modal-body">
         <h3>{g.name}</h3>
         <div className="facts">
@@ -240,10 +256,14 @@ function GPUDetail({ g, close, toast }: { g: GPU; close: () => void; toast: Toas
 export function Monitor({ node: n, motion, switcher, now, edit, alert, files, save, toast }: Props) {
   const { server: s, last: m } = n
   const [history, setHistory] = useState<Point[]>([])
+  const [compact, layout] = useState(() => localStorage.getItem('gpu-layout') === 'list')
   const [info, setInfo] = useState(false)
   const [selected, pick] = useState('')
   const [focused, focus] = useState('')
   const chosen = m?.gpus.find((g) => g.uuid === selected)
+  useEffect(() => {
+    if (selected && !chosen) pick('')
+  }, [selected, chosen])
   const expired = stale(n, now)
   const offline = n.state !== 'online' || expired
   useEffect(() => {
@@ -259,10 +279,25 @@ export function Monitor({ node: n, motion, switcher, now, edit, alert, files, sa
     }
   }, [s.id, m?.at, toast])
   const gpu = !!m && (m.gpus.length > 0 || !!m.warning)
-  const idle = m?.gpus
-    .filter((g) => g.state === 'idle')
-    .map((g) => g.index)
-    .join('、')
+  const freeCards = m?.gpus.filter((g) => g.state === 'idle').map((g) => g.index) ?? []
+  const idle = !m?.warning && !offline ? freeCards.join('、') : ''
+  const models = [...new Set(m?.gpus.map((g) => g.name))].join(' / ')
+  const copyIdle = async () => {
+    if (!idle || stale(n, Date.now())) {
+      toast('请刷新后再复制卡号', 'error')
+      return
+    }
+    try {
+      await api.Copy(freeCards.join(','))
+      toast('已复制卡号 ' + idle + '，启动前请复查空闲状态')
+    } catch (e) {
+      toast(errorText(e), 'error')
+    }
+  }
+  const changeLayout = (asList: boolean) => {
+    layout(asList)
+    localStorage.setItem('gpu-layout', asList ? 'list' : 'cards')
+  }
   const power = m?.gpus.length
     ? m.gpus.reduce((sum, g) => sum + Math.max(0, g.util), 0) / m.gpus.length / 100
     : (m?.cpu ?? 0) / 100
@@ -279,50 +314,58 @@ export function Monitor({ node: n, motion, switcher, now, edit, alert, files, sa
         : '正在通过 SSH 获取实时资源数据…'
   return (
     <div className={'dashboard' + (offline ? ' offline-view' : '') + (!gpu ? ' cpu-only' : '')}>
+      <div className="station-header">
+        <div className="title-group">
+          <div className="row">
+            {switcher}
+            {expired ? <span className="pill offline">数据已过期</span> : <Status state={n.state} />}
+          </div>
+          <div className="subtitle">
+            <span className="ellipsis" title={address(s)}>
+              {address(s)}
+            </span>
+            {m && !offline && (
+              <>
+                <i />
+                <Clock3 size={13} />
+                已运行 {uptime(m.uptime)}
+              </>
+            )}
+          </div>
+        </div>
+        <div className="row actions">
+          <button className="btn square" title="编辑连接" onClick={edit}>
+            <Settings2 />
+          </button>
+          {s.paused ? (
+            <button className="btn" onClick={resume}>
+              <Play />
+              恢复
+            </button>
+          ) : (
+            <button className="btn square" title="立即刷新" onClick={refresh} disabled={n.busy}>
+              <RefreshCw className={n.busy ? 'spin' : ''} />
+            </button>
+          )}
+          <button className="btn square" title="打开远程目录" onClick={files}>
+            <FolderOpen />
+          </button>
+          <button className="btn primary" onClick={alert}>
+            {s.alert > 0 ? <BellRing /> : <Bell />}
+            {gpu ? '空闲提醒' + (s.alert ? ' · ≥ ' + s.alert + ' 张' : '') : '提醒设置'}
+          </button>
+        </div>
+      </div>
       <section className="stage">
-        <div className="field" aria-hidden="true" />
         <Planet
           motion={motion && !info && !selected && !offline}
           sample={m?.at || 0}
           power={power}
-          cards={m?.gpus || []}
+          cards={!offline && !m?.warning ? m?.gpus || [] : []}
           focused={selected || focused}
           focus={focus}
           pick={pick}
         />
-        <div className="station-header">
-          <div className="title-group">
-            <div className="row">
-              {switcher}
-              {expired ? <span className="pill offline">数据已过期</span> : <Status state={n.state} />}
-            </div>
-            <div className="subtitle">
-              <Terminal size={14} />
-              <span className="ellipsis" title={address(s)}>
-                {address(s)}
-              </span>
-            </div>
-          </div>
-          <div className="row actions">
-            {s.paused ? (
-              <button className="btn" onClick={resume}>
-                <Play />
-                恢复
-              </button>
-            ) : (
-              <button className="btn square" title="立即刷新" onClick={refresh} disabled={n.busy}>
-                <RefreshCw className={n.busy ? 'spin' : ''} />
-              </button>
-            )}
-            <button className="btn square" title="打开远程目录" onClick={files}>
-              <FolderOpen />
-            </button>
-            <button className="btn primary" onClick={alert}>
-              {s.alert > 0 ? <BellRing /> : <Bell />}
-              {gpu ? '空闲提醒' + (s.alert ? ' · ≥ ' + s.alert + ' 张' : '') : '提醒设置'}
-            </button>
-          </div>
-        </div>
         {!m ? (
           <div className="pending">
             <Empty
@@ -357,22 +400,30 @@ export function Monitor({ node: n, motion, switcher, now, edit, alert, files, sa
               {gpu ? (
                 <>
                   <div className="big">
-                    <Roll value={m.warning ? '—' : String(m.idle)} />
+                    <Roll value={offline || m.warning ? '—' : String(m.idle)} />
                     <em>/</em>
                     <span>{m.gpus.length ? m.gpus.length : '—'}</span>
                   </div>
                   <div className={'availability' + (idle ? ' free' : '')}>
                     <i className="dot" />
                     <span>
-                      {m.warning
-                        ? '等待完整采样'
-                        : idle
-                          ? 'GPU ' + idle + ' 空闲'
-                          : m.gpus.some((g) => g.state === 'unknown')
-                            ? '暂无确认空闲的卡'
-                            : '全部占用中'}
+                      {offline
+                        ? '暂无实时数据'
+                        : m.warning
+                          ? '等待完整采样'
+                          : idle
+                            ? 'GPU ' + idle + ' 空闲'
+                            : m.gpus.some((g) => g.state === 'unknown')
+                              ? '暂无确认空闲的卡'
+                              : '全部占用中'}
                     </span>
                   </div>
+                  {idle && (
+                    <button className="copy-idle" onClick={copyIdle} title="复制逗号分隔的空闲 GPU 编号">
+                      <Copy size={13} />
+                      复制卡号
+                    </button>
+                  )}
                 </>
               ) : (
                 <>
@@ -380,7 +431,9 @@ export function Monitor({ node: n, motion, switcher, now, edit, alert, files, sa
                     <Roll value={unit(m.rx, true).split(' ')[0]} />
                     <small>{unit(m.rx, true).split(' ')[1]}</small>
                   </div>
-                  <div className="availability">发送 {unit(m.tx, true)}</div>
+                  <div className="availability">
+                    {offline ? '上次采样 · ' + nowText(m.at) : '发送 ' + unit(m.tx, true)}
+                  </div>
                 </>
               )}
             </div>
@@ -407,25 +460,6 @@ export function Monitor({ node: n, motion, switcher, now, edit, alert, files, sa
                 tip={s.root + ' 所在分区 · 总计 ' + unit(m.diskTotal * 1024)}
               />
             </div>
-            <div className="stage-foot">
-              <span>
-                {offline ? (
-                  <>
-                    <Clock3 size={13} />
-                    历史快照 · {nowText(m.at)}
-                  </>
-                ) : (
-                  <>
-                    <Clock3 size={13} />
-                    已运行 {uptime(m.uptime)}
-                  </>
-                )}
-              </span>
-              <span key={m.at} className="last-read">
-                <i />
-                {nowText(m.at)} 采样
-              </span>
-            </div>
           </>
         )}
       </section>
@@ -435,7 +469,8 @@ export function Monitor({ node: n, motion, switcher, now, edit, alert, files, sa
             <Hint bad>
               {offline ? (
                 <>
-                  {expired ? '数据已过期，请刷新。' : offlineMessage}{' '}
+                  {expired ? '数据已过期，请刷新。' : offlineMessage}　当前显示{' '}
+                  {new Date(m.at).toLocaleDateString('zh-CN')} {nowText(m.at)} 的历史快照。{' '}
                   <button className="link" onClick={edit}>
                     编辑连接
                   </button>
@@ -447,20 +482,47 @@ export function Monitor({ node: n, motion, switcher, now, edit, alert, files, sa
           )}
           <div className={'readings' + (offline ? ' old' : '')}>
             {m.gpus.length > 0 && (
-              <div
-                className="gpu-grid"
-                style={{ '--count': Math.min(4, m.gpus.length) } as React.CSSProperties}
-              >
-                {m.gpus.map((g) => (
-                  <GPUCard
-                    key={g.uuid}
-                    g={g}
-                    active={(selected || focused) === g.uuid}
-                    highlight={focus}
-                    open={() => pick(g.uuid)}
-                  />
-                ))}
-              </div>
+              <section className="devices">
+                <header className="device-head">
+                  <h3>显卡概览</h3>
+                  <span className="ellipsis" title={models}>
+                    {models}
+                  </span>
+                  <div className="segment" role="group" aria-label="显卡布局">
+                    <button
+                      className={!compact ? 'active' : ''}
+                      aria-pressed={!compact}
+                      title="卡片视图"
+                      onClick={() => changeLayout(false)}
+                    >
+                      <LayoutGrid size={15} />
+                    </button>
+                    <button
+                      className={compact ? 'active' : ''}
+                      aria-pressed={compact}
+                      title="列表视图"
+                      onClick={() => changeLayout(true)}
+                    >
+                      <Rows3 size={16} />
+                    </button>
+                  </div>
+                </header>
+                <div
+                  className={'gpu-grid' + (compact ? ' list' : '')}
+                  style={{ '--count': Math.min(4, m.gpus.length) } as React.CSSProperties}
+                >
+                  {m.gpus.map((g) => (
+                    <GPUCard
+                      key={g.uuid}
+                      g={g}
+                      historical={offline}
+                      active={(selected || focused) === g.uuid}
+                      highlight={focus}
+                      open={() => pick(g.uuid)}
+                    />
+                  ))}
+                </div>
+              </section>
             )}
             <div className="charts">
               <Trend
@@ -499,7 +561,7 @@ export function Monitor({ node: n, motion, switcher, now, edit, alert, files, sa
           </div>
         </>
       )}
-      {chosen && <GPUDetail g={chosen} close={() => pick('')} toast={toast} />}
+      {chosen && <GPUDetail g={chosen} historical={offline} close={() => pick('')} toast={toast} />}
       {info && (
         <Modal title="如何判定空闲" icon={CircleHelp} close={() => setInfo(false)}>
           <div className="modal-body explain">

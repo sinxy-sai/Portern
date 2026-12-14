@@ -8,16 +8,13 @@
   grid-template-columns: minmax(230px, 1.2fr) minmax(265px, 1.36fr) auto;
   align-items: center;
   gap: 14px 24px;
-  transition:
-    box-shadow 0.25s,
-    border-color 0.25s;
+  transition: border-color 0.25s;
   padding: 22px 24px;
   position: relative;
   animation: enter 0.32s backwards;
 }
 .connection:hover {
-  border-color: #cee1fb;
-  box-shadow: 0 6px 24px #4e79ba12;
+  border-color: var(--light-line);
 }
 .connection header {
   gap: 14px;
@@ -26,7 +23,7 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: linear-gradient(140deg, #e0f7ff, #e9efff);
+  background: var(--soft-blue);
 }
 .conn-name {
   min-width: 0;
@@ -59,7 +56,8 @@
   display: block;
   margin-top: 4px;
   font-size: 21px;
-  font-weight: 500;
+  font-family: var(--display);
+  font-weight: 670;
 }
 .connection footer {
   display: flex;
@@ -73,7 +71,7 @@
 }
 .connection .icon.delete:hover {
   color: var(--red);
-  background: #ffeff2;
+  background: var(--soft-red);
 }
 .connection > .sub {
   grid-area: 2/1/3/-1;
@@ -119,14 +117,14 @@
   width: 33px;
   height: 33px;
   position: relative;
-  background: #f6faff;
+  background: var(--skin);
   border-color: var(--stroke);
 }
 .event:hover {
   background: var(--panel-hi);
 }
 .event b {
-  font-weight: 540;
+  font-weight: 600;
 }
 .event .sub {
   margin-top: 4px;
@@ -137,7 +135,7 @@
 }
 .prefs {
   display: grid;
-  grid-template-columns: 25% 1fr;
+  grid-template-columns: minmax(120px, 21%) minmax(0, 1fr);
   position: relative;
   padding: 6px 26px 12px;
   margin-bottom: var(--gap);
@@ -171,7 +169,7 @@
 }
 .setting b {
   font-size: 14px;
-  font-weight: 570;
+  font-weight: 660;
 }
 .setting p {
   font-size: 12.5px;
@@ -184,14 +182,14 @@
 .setting .toggle {
   display: block;
   flex: none;
-  background: #c6d2e3;
+  background: var(--light-line);
   border-radius: 22px;
   width: 42px;
   height: 24px;
   padding: 3px;
 }
 .toggle.on {
-  background: var(--blue);
+  background: var(--solid-blue);
 }
 .toggle span {
   display: grid;
@@ -200,7 +198,6 @@
   height: 18px;
   background: white;
   color: var(--blue);
-  box-shadow: 0 1px 4px #38567c20;
   border-radius: 50%;
   transition: transform 0.28s cubic-bezier(0.17, 0.86, 0.27, 1);
 }
@@ -220,14 +217,14 @@
 .tree {
   font-family: var(--mono);
 }
-.explorer .subtitle .hosts {
+.explorer .subtitle .switch-host {
   max-width: 25vw;
 }
 .explorer .page-title {
   margin-top: 0;
 }
 .files .file-row {
-  animation: enter 0.22s ease-out backwards;
+  animation: appear 0.2s backwards;
 }
 .files .file-row:nth-child(2) {
   animation-delay: 0.03s;
@@ -238,11 +235,8 @@
 .files .file-row:nth-child(4) {
   animation-delay: 0.09s;
 }
-.branch.active {
-  box-shadow: inset 2px 0 var(--blue);
-}
 .modal-title {
-  background: linear-gradient(105deg, #edf6ff, white 62%);
+  background: var(--panel);
 }
 .modal-title .tile {
   background: none;
@@ -257,7 +251,7 @@
 }
 /* Directory tree */
 .explorer {
-  height: calc(100vh - var(--top) - var(--bottom) - 66px);
+  height: calc(100vh - var(--top) - 2 * var(--vpad));
   min-height: 450px;
   display: flex;
   flex-direction: column;
@@ -269,7 +263,7 @@
   gap: 6px;
 }
 .safety svg {
-  color: var(--green);
+  color: var(--action);
 }
 .browser {
   flex: 1;
@@ -290,7 +284,7 @@
   display: flex;
   gap: 3px;
   align-items: center;
-  background: #f7faff;
+  background: var(--skin);
   border: 1px solid var(--stroke);
   border-radius: 10px;
   margin: 0 6px;
@@ -328,7 +322,7 @@
   border: 1px solid var(--stroke);
   border-radius: 10px;
   font-size: 13px;
-  width: 178px;
+  width: clamp(160px, 18cqw, 230px);
   height: 35px;
 }
 .search input {
@@ -352,7 +346,7 @@ input::placeholder {
   min-height: 0;
 }
 .tree {
-  background: #f7faff;
+  background: var(--skin);
   padding: 12px 9px;
   border-right: 1px solid var(--stroke);
   overflow: auto;
@@ -392,12 +386,12 @@ input::placeholder {
 .branch.active {
   color: var(--action);
   background: var(--soft-blue);
-  font-weight: 550;
+  font-weight: 600;
 }
 .branch svg.lucide-folder,
 .branch svg.lucide-folder-open {
   color: var(--blue);
-  fill: #cae1ff;
+  fill: var(--soft-blue);
 }
 .listing {
   display: flex;
@@ -421,7 +415,7 @@ input::placeholder {
   color: var(--muted);
 }
 .file-row.columns {
-  background: #f7faff;
+  background: var(--skin);
   height: 40px;
   border-bottom: 1px solid var(--stroke);
 }
@@ -437,7 +431,7 @@ input::placeholder {
   transform: rotate(180deg);
 }
 .file-row > .icon {
-  opacity: 0;
+  opacity: 0.55;
 }
 .file-row:hover > .icon,
 .file-row > .icon:focus-visible {
@@ -457,11 +451,11 @@ input::placeholder {
   color: var(--muted);
 }
 .file .folder {
-  fill: #77afff;
+  fill: currentColor;
   color: var(--blue);
 }
 .file.folder-btn {
-  font-weight: 520;
+  font-weight: 600;
   height: 100%;
   user-select: none;
 }
@@ -487,10 +481,8 @@ input::placeholder {
 /* Dialogs */
 dialog {
   border-radius: 22px;
-  border: 1px solid #ffffffcf;
-  box-shadow:
-    0 28px 90px #15295430,
-    0 4px 14px #12192d0c;
+  border: 1px solid var(--stroke);
+  box-shadow: 0 12px 42px #00000024;
   overflow: hidden;
   width: 470px;
   padding: 0;
@@ -505,8 +497,7 @@ dialog[open] {
   animation: aperture 0.36s cubic-bezier(0.18, 0.85, 0.32, 1);
 }
 dialog::backdrop {
-  background: #253e692e;
-  backdrop-filter: blur(4px);
+  background: #0000005c;
   animation: appear 0.2s;
 }
 dialog section,
@@ -514,7 +505,7 @@ dialog form {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: calc(100vh - 34px);
+  max-height: calc(100vh - 36px);
 }
 .modal-title,
 .modal-footer {
@@ -556,7 +547,7 @@ dialog form {
 }
 .facts b {
   margin-left: auto;
-  font-weight: 540;
+  font-weight: 600;
   user-select: text;
   overflow-wrap: anywhere;
 }
@@ -574,6 +565,8 @@ dialog form {
 }
 fieldset.form {
   margin: 0;
+  padding: 0;
+  border: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -594,7 +587,7 @@ fieldset.form {
   flex-direction: column;
   gap: 5px;
   font-size: 12.5px;
-  font-weight: 530;
+  font-weight: 600;
   color: var(--text);
   min-width: 0;
 }
@@ -612,7 +605,7 @@ fieldset.form {
 }
 .form input,
 select {
-  background: #fff;
+  background: var(--skin);
   border: 1px solid var(--light-line);
   border-radius: 10px;
   padding: 0 11px;
@@ -628,7 +621,7 @@ select {
 .form input:focus,
 select:focus {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px #2675ef12;
+  box-shadow: 0 0 0 1px var(--blue);
 }
 .form .file-pick {
   position: relative;
@@ -678,14 +671,11 @@ select:focus {
   }
 }
 @media (max-height: 760px) {
-  .explorer {
-    height: calc(100vh - var(--top) - var(--bottom) - 40px);
-  }
   .modal-title,
   .modal-footer {
     padding-block: 12px;
   }
-  .form {
+  fieldset.form {
     gap: 9px;
   }
 }
@@ -710,5 +700,213 @@ select:focus {
   }
   .connection .conn-metrics {
     padding-left: 15px;
+  }
+}
+.event-controls {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+.event-controls .segment {
+  margin-left: 0;
+}
+.event-controls small {
+  color: var(--muted);
+}
+.event-controls .segment button,
+.appearance.segment button {
+  padding: 6px 14px;
+}
+.appearance.segment {
+  flex-shrink: 0;
+}
+.event .sub {
+  overflow-wrap: anywhere;
+}
+.event > span.sub {
+  white-space: nowrap;
+}
+.event .tile,
+.connection .tile {
+  flex: none;
+}
+.shortcuts kbd {
+  display: inline-block;
+  margin-block: 5px;
+}
+:root[data-theme='dark'] dialog::backdrop {
+  background: #000000a6;
+}
+dialog .modal-body {
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+}
+dialog .form input {
+  user-select: text;
+}
+.modal-body .fields > * {
+  min-width: 0;
+}
+.extra-options {
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  background: var(--skin);
+  padding: 0 12px;
+}
+.extra-options summary {
+  cursor: pointer;
+  font-size: 13px;
+  padding: 10px 0;
+  color: var(--text);
+}
+.extra-options summary small {
+  color: var(--muted);
+  float: right;
+}
+.extra-options label {
+  margin-bottom: 10px;
+}
+.extra-options .file-pick input {
+  background: var(--panel);
+}
+.alerts .target button {
+  flex: 1;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  min-height: 33px;
+  border-radius: 10px;
+}
+.alerts .target button[aria-pressed='true'] {
+  background: var(--solid-blue);
+  border-color: transparent;
+  color: white;
+  font-weight: 630;
+}
+.alias select {
+  width: 52%;
+}
+.tree .caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.search:focus-within {
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.browser .crumbs {
+  min-width: 0;
+}
+.crumbs::-webkit-scrollbar {
+  height: 0;
+}
+.crumbs span:last-of-type button {
+  color: var(--action);
+  font-weight: 600;
+}
+.folder-btn .folder {
+  stroke-width: 1.45;
+}
+.file-row.columns button {
+  height: 95%;
+}
+.listing footer span {
+  margin-left: auto;
+}
+@container (max-width:960px) {
+  .connection {
+    grid-template-columns: minmax(200px, 1.25fr) minmax(235px, 1.45fr) auto;
+    padding: 17px 14px;
+    gap: 10px 12px;
+  }
+  .connection header {
+    gap: 9px;
+  }
+  .connection .tile {
+    width: 33px;
+    height: 33px;
+    border-radius: 11px;
+  }
+  .connection .name-link h3 {
+    font-size: 14px;
+  }
+  .connection .conn-metrics {
+    padding-left: 12px;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .conn-metrics b {
+    font-size: 17px;
+  }
+  .connection .icon {
+    width: 29px;
+  }
+  .connection .text-btn {
+    font-size: 12px;
+    margin: 0;
+  }
+  .connection footer {
+    gap: 1px;
+  }
+  .connection .pill {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+  .event-controls .segment button,
+  .appearance.segment button {
+    padding: 6px 10px;
+  }
+  .prefs {
+    grid-template-columns: 1fr;
+    padding-inline: 21px;
+  }
+  .prefs .setting {
+    grid-column: 1;
+  }
+  .setting {
+    gap: 12px;
+  }
+  .prefs header {
+    padding-top: 15px;
+  }
+  .explorer .page-title {
+    margin-bottom: 16px;
+  }
+  .browser header {
+    padding: 11px;
+    gap: 3px;
+  }
+  .browser header > .icon {
+    width: 29px;
+  }
+  .search {
+    width: 152px;
+  }
+  .file-row {
+    grid-template-columns: minmax(0, 1fr) 68px 95px 29px;
+    padding-inline: 12px;
+  }
+}
+@container (max-width:800px) {
+  .connection {
+    grid-template-columns: minmax(180px, 1fr) minmax(220px, 1.1fr) auto;
+  }
+  .connection .text-btn {
+    font-size: 0;
+    gap: 0;
+    width: 29px;
+    height: 29px;
+  }
+  .connection .tile {
+    display: none;
+  }
+  .conn-metrics b {
+    font-size: 16px;
+  }
+  .panes {
+    grid-template-columns: 176px minmax(0, 1fr);
+  }
+  .safety {
+    margin-right: 0;
   }
 }

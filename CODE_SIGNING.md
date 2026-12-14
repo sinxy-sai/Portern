@@ -28,7 +28,7 @@ For v1.0.0, expect `NotSigned`. For any release advertised as signed, check for 
 
 ## Who can approve a release
 
-[@sinxy-sai](https://github.com/sinxy-sai) is the sole author with direct commit access, reviewer of external changes and designated signing approver. [Maintainer responsibilities](MAINTAINERS.md) describe how these roles work in a single-maintainer project.
+[@sinxy-sai](https://github.com/sinxy-sai) is the sole committer, reviewer of external changes and designated signing approver. [Maintainer responsibilities](MAINTAINERS.md) describe how pull requests and approvals work in a single-maintainer project.
 
 The [Windows workflow](.github/workflows/windows.yml) builds, tests and archives unsigned packages. It cannot approve signing or publish a release. The [v1.0.0 build record](https://github.com/sinxy-sai/Portern/actions/runs/49200126966) documents the checks run on the [tagged source](https://github.com/sinxy-sai/Portern/tree/v1.0.0).
 
@@ -59,7 +59,7 @@ Under that program the signing certificate identifies SignPath Foundation as pub
 
 ### 职责与后续签名条件
 
-[@sinxy-sai](https://github.com/sinxy-sai) 是唯一有直接提交权限的作者，同时负责外部变更审查和签名审批。详见[维护者职责](MAINTAINERS.md#简体中文)和[隐私政策](PRIVACY.md#简体中文)。现有 [Windows 工作流](.github/workflows/windows.yml)只构建、测试和归档未签名的软件包。[首版构建记录](https://github.com/sinxy-sai/Portern/actions/runs/49200126966)可供核对。
+[@sinxy-sai](https://github.com/sinxy-sai) 是唯一的提交者，同时负责外部变更审查和签名审批。详见[维护者职责](MAINTAINERS.md#简体中文)和[隐私政策](PRIVACY.md#简体中文)。现有 [Windows 工作流](.github/workflows/windows.yml)只构建、测试和归档未签名的软件包。[首版构建记录](https://github.com/sinxy-sai/Portern/actions/runs/49200126966)可供核对。
 
 1. 审查外部贡献，特别是依赖、工作流和打包脚本。项目成员须为 GitHub 和 SignPath 账号启用多因素认证。
 2. 仅签署本仓库经审查的标签所对应、来源可验证的自动化构建产物。核对提交、工作流、测试、包内文件、产品名 `Portern` 和统一的产品版本。拒绝任意上传文件、本地重新构建的文件和第三方二进制文件的签名请求。

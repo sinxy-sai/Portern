@@ -12,7 +12,11 @@ Portern 的首个 Windows x64 版本。通过本机 OpenSSH 查看 Linux 服务�
 
 ### 下载与运行
 
-下载 `Portern-v1.0.0-windows-x64.zip` 和对应的 `.sha256` 文件，核对 SHA-256 后解压运行 `Portern.exe`。首版程序未做 Windows 代码签名。请从可信来源下载。
+**首次使用推荐下载 [Portern-Setup-x64.exe](https://github.com/sinxy-sai/Portern/releases/download/v1.0.0/Portern-Setup-x64.exe)**。双击安装后从开始菜单打开，可选桌面快捷方式。如需免安装，下载 `Portern-v1.0.0-windows-x64.zip`，解压运行 `Portern.exe`。两个版本共用一份本地数据。
+
+更新或卸载前，右键点击托盘图标，选择 **退出监控**。新版安装包可直接覆盖安装。卸载时在 Windows 设置的应用列表中选择 Portern，连接和采样历史会保留。
+
+首版程序未做 Windows 代码签名。请从本仓库 Releases 下载，使用对应的 `.sha256` 文件核对校验和。
 
 本机需要 OpenSSH 客户端与 WebView2 运行时。远程服务器需支持 Linux Shell 和免交互 SSH 认证。GPU 采样需要 `nvidia-smi`。当前界面为简体中文。空闲提醒只代表采样结果，不会预留显卡。
 

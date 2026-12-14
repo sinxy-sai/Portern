@@ -4,7 +4,8 @@
 <h1 align="center">Portern</h1>
 <p align="center"><strong>有几张 GPU 空出来了？让 Windows 托盘替你盯着。</strong></p>
 <p align="center">
-  <a href="https://github.com/sinxy-sai/Portern/releases/latest">下载 Windows x64 版</a> ·
+  <a href="https://github.com/sinxy-sai/Portern/releases/latest/download/Portern-Setup-x64.exe"><strong>下载 Windows x64 安装版</strong></a> ·
+  <a href="https://github.com/sinxy-sai/Portern/releases/latest">便携版与校验文件</a> ·
   <a href="CHANGELOG.md">更新记录</a> ·
   <a href="README.en.md">English</a> ·
   <a href="LICENSE">Apache-2.0</a>
@@ -26,9 +27,24 @@ Portern 通过 SSH 监控多台 Linux 服务器。启动一次，关掉窗口，
 | 实验结果放在哪个子目录？ | **文件浏览** 按需展开目录树，可筛选文件名、显示隐藏项和复制远端路径。 |
 | 错过了桌面通知怎么办？ | **活动记录** 保留最近 200 条事件。免打扰期间仍会采样和记录。 |
 
+## 安装、更新与卸载
+
+**推荐下载 [Portern-Setup-x64.exe](https://github.com/sinxy-sai/Portern/releases/latest/download/Portern-Setup-x64.exe)**。双击打开，选择是否创建桌面快捷方式，点击 **安装**。安装只影响当前 Windows 用户，默认目录为 `%LOCALAPPDATA%\Programs\Portern`。完成后从开始菜单打开 Portern。
+
+想免安装运行，可在 [Releases](https://github.com/sinxy-sai/Portern/releases/latest) 下载文件名以 `windows-x64.zip` 结尾的便携包，完整解压后运行 `Portern.exe`。两种版本使用相同的连接和历史记录。页面下方的 Source code 是开发用的源码包。
+
+| 操作 | 步骤 |
+| --- | --- |
+| 更新，或从便携版转为安装版 | 右键点击系统托盘里的燕鸥图标，选择 **退出监控**，再运行新安装包。无需先卸载。 |
+| 卸载安装版 | 先 **退出监控**，然后在 Windows **设置 → 应用 → 已安装的应用**（Windows 10 为“应用和功能”）中搜索 Portern，选择 **卸载**。 |
+| 移除便携版 | 退出后删除原来解压的文件即可。 |
+| 清除本地数据 | 卸载会保留连接和历史，便于重装。如果不再使用任何版本，请先退出并备份需要的记录，再单独删除 `%LOCALAPPDATA%\Portern`。不要删除 SSH 目录。 |
+
+首版没有 Windows 代码签名。请从本仓库的 Releases 下载并[核对 SHA-256](#校验下载)。
+
 ## 第一次连接
 
-1. 从 [Releases](https://github.com/sinxy-sai/Portern/releases) 下载 Windows x64 的 ZIP 及同名 `.sha256` 文件。[核对校验和](#校验下载)后解压，打开 `Portern.exe`。本机需要 Microsoft Edge WebView2 运行时和 OpenSSH 客户端。
+1. 本机需要 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/#download)和 [OpenSSH 客户端](https://learn.microsoft.com/zh-cn/windows-server/administration/openssh/openssh_install_firstuse)。安装向导会检查两者，缺少组件时可选择打开微软安装页面。
 2. 先在终端用 OpenSSH 连接有权访问的服务器，向管理员核对主机指纹，并配置密钥或 `ssh-agent`。Portern 要求免交互认证。下面的示例使用你已配置的 SSH 别名 `lab-gpu`。
    ```powershell
    ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes lab-gpu 'echo ready'
@@ -54,14 +70,15 @@ Portern 通过 SSH 监控多台 Linux 服务器。启动一次，关掉窗口，
 
 ## 校验下载
 
-在同时存放 ZIP 和校验文件的 PowerShell 目录中运行，文件名按下载版本调整。
+在发布页下载与安装包同名的 `.sha256` 文件，把两个文件放在一起，在该目录打开 PowerShell。便携版请把下方文件名换成对应的 ZIP。
 
 ```powershell
-$file = 'Portern-v1.0.0-windows-x64.zip'
+$file = 'Portern-Setup-x64.exe'
 $expected = ((Get-Content -LiteralPath "$file.sha256" -Raw) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) {
     throw 'SHA-256 mismatch'
 }
+Write-Host 'SHA-256 OK'
 ```
 
 ## 从源码构建
@@ -74,7 +91,7 @@ Set-Location Portern
 .\build.ps1 -Package
 ```
 
-脚本按锁文件安装依赖，检查 TypeScript、Go 测试和静态分析，核对 EXE 中的版本与图标，最后生成 `dist\Portern.exe`、ZIP 和 SHA-256 校验文件。日常开发可使用 `.\build.ps1 -SkipInstall`。更多信息见[贡献指南](CONTRIBUTING.md)和[发版流程](docs/release.md)。
+`-Package` 会校验应用版本和图标，使用 [Inno Setup](https://jrsoftware.org/inno-setup) 7.1.1 生成安装程序。首次打包会下载并校验编译器，便携解包到 `.local`。安装版、便携 ZIP 及各自的 SHA-256 文件均在 `dist`。日常开发可运行 `.\build.ps1`，依赖已安装时可加 `-SkipInstall`。更多信息见[贡献指南](CONTRIBUTING.md)和[发版流程](docs/release.md)。
 
 ## 许可证
 

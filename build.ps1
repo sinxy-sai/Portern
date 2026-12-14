@@ -79,6 +79,7 @@ try {
         $hash = (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant()
         [IO.File]::WriteAllText("$bundle.sha256", "$hash  $name" + [char]10, [Text.Encoding]::ASCII)
         Write-Host "Packaged $bundle ($hash)"
+        & (Join-Path $PSScriptRoot 'scripts\build-installer.ps1')
     }
 } finally {
     Pop-Location

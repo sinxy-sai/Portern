@@ -21,6 +21,14 @@
 - 修改告警逻辑时，覆盖断线、数据缺失、UUID 变化和重复提醒。修改界面时，附上使用虚构数据的截图和复现步骤。
 - 请勿提交真实服务器、账号、密钥、配置、采样历史、未脱敏的截图或编译产物。不要在 CI 中添加访问私人主机的步骤。
 
+## 测试 Windows 安装包
+
+`.\build.ps1 -Package` 同时生成安装版和便携版。只改了向导时，若 `dist\Portern.exe` 已是当前版本，可单独运行 `.\scripts\build-installer.ps1`。打包脚本首次从 Inno Setup 官方发行页获取 x64 编译器 7.1.1，核对 SHA-256 与 Authenticode 发布者后便携解包。离线构建可把环境变量 `PORTERN_ISCC` 设为已安装的同版本 `ISCC.exe` 完整路径。
+
+在独立的 Windows 测试账户或 CI 上运行 `.\scripts\test-installer.ps1`。脚本会在随机测试目录安装两遍，临时注册当前用户卸载项与快捷方式，逐一比对 ZIP 内的文件，再运行生成的卸载程序。发现正在运行的 Portern、已有安装或同名快捷方式时会中止。测试不会打开 Portern 或连接服务器。
+
+变更 Wails 或单实例 ID 时，请复核 `installer/windows.iss` 中的 `AppMutex`。程序在托盘运行时，安装、升级和卸载都应提示先退出。保持 `AppId` 稳定，以便升级复用原卸载项。
+
 ## 可选的 SSH 联调
 
 默认测试不发起 SSH 连接。只在你有权访问的测试主机上使用 `TestLiveReadOnly`。它会运行两次流式采样，读取起始目录清单，再做一次单次采样。先验证 SSH 主机指纹和免交互认证，再将下面的示例别名换成自己的测试别名。独立 SSH 配置可通过 `PORTERN_TEST_CONFIG` 指定本地绝对路径。

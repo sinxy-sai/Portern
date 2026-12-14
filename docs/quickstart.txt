@@ -1,13 +1,18 @@
 Portern  |  Windows x64
 
-打开 Portern.exe 即可启动，无需安装。Windows 需提供 OpenSSH 客户端和
-Microsoft Edge WebView2 运行时。远程主机需运行 Linux 并支持 SSH。
+安装版可从开始菜单打开 Portern。便携版请先解压 ZIP，再运行 Portern.exe。
+Windows 需要 OpenSSH 客户端和 Microsoft Edge WebView2 运行时。
+远程主机需运行 Linux 并支持 SSH。
 
 1. 先在终端通过 OpenSSH 核对主机指纹，确认可用密钥免交互登录。
 2. 点击“添加服务器”，选择可信的 SSH 别名或填写主机、用户名和端口。
    起始目录可用 ~ 或绝对路径。测试连接后保存。
 3. 在“资源监控”中查看状态。需要指定数量的空闲显卡时，打开“空闲提醒”。
 4. 关闭窗口后仍在系统托盘监控。再次启动可唤回窗口，右键托盘可完全退出。
+
+更新或卸载前，右键托盘中的燕鸥图标，选择“退出监控”。更新时直接运行新版
+安装程序。卸载时在 Windows 设置的应用列表中搜索 Portern，选择“卸载”。
+卸载保留连接与历史。便携版只需删除解压目录。两种版本共用同一份本地数据。
 
 数据保存在 %LOCALAPPDATA%\Portern。请勿公开连接配置、密钥、历史文件或包含
 私人主机信息的截图。空闲状态只反映采样时刻，不会自动预留资源。
@@ -18,4 +23,7 @@ https://github.com/sinxy-sai/Portern
 Portern is a Windows tray monitor for Linux servers. Verify your SSH host key
 and configure non-interactive SSH authentication before adding a connection.
 Closing the window keeps monitoring active. Reopen from the tray, or use the
-tray menu to quit. See LICENSE, NOTICE and THIRD_PARTY_NOTICES.txt.
+tray menu to quit before updating or uninstalling. Start the installed app
+from the Start menu. Uninstall it from Windows Settings > Apps. Both editions
+share the same data, which is kept on uninstall. See LICENSE, NOTICE and
+THIRD_PARTY_NOTICES.txt.

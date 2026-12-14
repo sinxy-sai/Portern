@@ -2,7 +2,8 @@
 <h1 align="center">Portern</h1>
 <p align="center"><strong>Get a desktop alert when enough GPUs are free for your next run.</strong></p>
 <p align="center">
-  <a href="https://github.com/sinxy-sai/Portern/releases/latest">Download for Windows x64</a> ·
+  <a href="https://github.com/sinxy-sai/Portern/releases/latest/download/Portern-Setup-x64.exe">Windows x64 installer</a> ·
+  <a href="https://github.com/sinxy-sai/Portern/releases/latest">Portable ZIP &amp; checksums</a> ·
   <a href="README.md">简体中文</a> · <a href="LICENSE">Apache-2.0</a>
 </p>
 
@@ -14,7 +15,7 @@ Portern monitors multiple Linux hosts over SSH from the Windows system tray. Che
 
 ## Quick start
 
-1. Install the Windows OpenSSH client and Microsoft Edge WebView2 Runtime if needed. Download the release ZIP and its `.sha256` file. Compare `Get-FileHash .\Portern-v1.0.0-windows-x64.zip -Algorithm SHA256` against the checksum before extracting the archive.
+1. Download `Portern-Setup-x64.exe` and its `.sha256` file from [Releases](https://github.com/sinxy-sai/Portern/releases/latest). This release is unsigned. Check `Get-FileHash .\Portern-Setup-x64.exe -Algorithm SHA256` against the checksum. Run the installer, choose whether to create a desktop shortcut, and launch Portern from Start. Setup checks for WebView2 Runtime and OpenSSH Client. For portable use, extract the Windows x64 ZIP instead.
 2. Verify the server fingerprint with its administrator. Check that your trusted SSH configuration works without a prompt, for example `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes lab-gpu 'echo ready'`. You can use a key, ssh-agent and a configured ProxyJump.
 3. Start `Portern.exe`. Choose **添加服务器** (Add server), select an alias or enter a host, and set the starting directory to `~` or an absolute path. Test with **测试连接**, then save. The disk reading is for the filesystem containing that directory.
 4. Choose **空闲提醒** (Idle alert) to set a GPU target. Close the window to keep monitoring. Click the tray icon or launch Portern again to bring it back. Choose **退出监控** in the tray menu to quit.
@@ -23,10 +24,14 @@ Remote Linux hosts need SSH, `/proc`, `sh`, `awk`, `df` and fractional `sleep`. 
 
 An idle GPU has zero reported compute processes, at most 5% utilization and at least 90% memory reported free. Portern matches UUIDs across two consecutive samples before alerting. An alert does not reserve GPUs. Check the machine again before starting a job.
 
+## Updates and removal
+
+Quit from the tray before updating or uninstalling. To update, run the new installer. To uninstall, find Portern under **Settings → Apps → Installed apps**. For the portable version, remove the extracted files. Both editions share one profile. Uninstall keeps it so that you can reinstall later. To clear it permanently, quit all editions and back up any data you need before removing `%LOCALAPPDATA%\Portern`. Leave SSH files in place.
+
 ## Data and builds
 
 Portern starts with an empty host list. It keeps configuration, up to 24 hours of samples, the most recent 200 events and WebView data in `%LOCALAPPDATA%\Portern`. Configuration can contain hostnames, usernames and key paths. Keep it private. The directory browser lists metadata only.
 
-On Windows x64 with Go 1.27.5, Node.js 24 and PowerShell, run `.\build.ps1 -Package` from the repository root. Find the executable, ZIP and SHA-256 file in `dist\`. See the [build and contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+On Windows x64 with Go 1.27.5, Node.js 24 and PowerShell, run `.\build.ps1 -Package` from the repository root. Packaging downloads and verifies [Inno Setup](https://jrsoftware.org/inno-setup) 7.1.1 into `.local` on first use. Find the installer, portable ZIP and both SHA-256 files in `dist\`. See the [build and contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
 The source and Tern artwork are licensed under [Apache-2.0](LICENSE). Trademark rights are reserved under section 6. See [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.txt).

@@ -1,44 +1,48 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  Activity,
-  Bell,
-  BellOff,
-  CheckCircle2,
-  ChevronDown,
-  CircleAlert,
-  FolderOpen,
-  History,
-  Minus,
-  ChartNoAxesCombined,
-  Plus,
-  Server as ServerIcon,
-  Settings,
-  Square,
-  X,
-  Pause,
-  Play,
-} from 'lucide-react'
-import { api, errorText, fresh, stale, statuses, type Page, type Server, type View } from './api'
-import { Empty, Hint, Logo, Spinner, type Toast } from './ui'
+import { CheckCircle2, CircleAlert, FolderTree, BellRing, Plus, ShieldCheck } from 'lucide-react'
+import { api, errorText, fresh, type Page, type Server, type Theme, type View } from './api'
+import { Hint, Spinner, type Toast } from './ui'
+import { HostName, HostPicker, Navigation } from './Navigation'
+import { Planet } from './Planet'
 import { Editor, Alerts, Remove } from './Dialogs'
 import { Monitor } from './Monitor'
 import { Files } from './Files'
 import { Connections, Events, Settings as Preferences } from './Pages'
 import './style.css'
 
-const nav = {
-  monitor: { icon: ChartNoAxesCombined, label: '资源监控' },
-  files: { icon: FolderOpen, label: '文件浏览' },
-  servers: { icon: ServerIcon, label: '连接管理' },
-  events: { icon: History, label: '活动记录' },
-  settings: { icon: Settings, label: '偏好设置' },
-}
 type Dialog = { kind: 'edit' | 'alerts' | 'remove'; server: Server }
 function App() {
   const [view, update] = useState<View>()
   const [id, pick] = useState(() => localStorage.getItem('server') || '')
   const [page, route] = useState<Page>('monitor')
+  const [picker, showPicker] = useState(false)
+  const [collapsed, collapse] = useState(() => localStorage.getItem('sidebar') === 'closed')
+  const [theme, setTheme] = useState<Theme>(() => {
+    const v = localStorage.getItem('theme')
+    return v === 'light' || v === 'dark' ? v : 'system'
+  })
+  useLayoutEffect(() => {
+    if (theme === 'system') window.runtime.WindowSetSystemDefaultTheme()
+    else if (theme === 'dark') window.runtime.WindowSetDarkTheme()
+    else window.runtime.WindowSetLightTheme()
+    const media = matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme
+    }
+    apply()
+    media.addEventListener('change', apply)
+    return () => media.removeEventListener('change', apply)
+  }, [theme])
+  const changeTheme = (next: Theme) => {
+    localStorage.setItem('theme', next)
+    setTheme(next)
+  }
+  const fold = useCallback(() => collapse((old) => !old), [])
+  useEffect(() => {
+    localStorage.setItem('sidebar', collapsed ? 'closed' : 'open')
+  }, [collapsed])
+  const search = useCallback(() => showPicker(true), [])
   const [motion, setMotion] = useState(() => localStorage.getItem('motion') !== 'off')
   const [systemStill, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [visible, setVisible] = useState(true)
@@ -53,6 +57,7 @@ function App() {
   const [error, setError] = useState('')
   const timeout = useRef<number>()
   const seq = useRef(0)
+  const inTray = useRef(false)
   const toast = useCallback<Toast>((msg, kind) => {
     display({ msg, error: kind === 'error' })
     clearTimeout(timeout.current)
@@ -67,33 +72,39 @@ function App() {
         setError('')
       }
     } catch (e) {
-      setError(errorText(e))
+      if (request === seq.current) setError(errorText(e))
     }
   }, [])
   useEffect(() => {
     const pref = matchMedia('(prefers-reduced-motion: reduce)')
     const respect = () => setStill(pref.matches)
     pref.addEventListener('change', respect)
-    const hidden = window.runtime.EventsOn('portern:hide', () => setVisible(false))
+    const hidden = window.runtime.EventsOn('portern:hide', () => {
+      inTray.current = true
+      setVisible(false)
+    })
     const shown = window.runtime.EventsOn('portern:show', () => {
+      tick(Date.now())
+      inTray.current = false
       setVisible(true)
       sync()
     })
     const off = window.runtime.EventsOn('changed', () => {
-      if (!document.hidden) sync()
+      if (!document.hidden && !inTray.current) sync()
     })
     sync()
     const timer = setInterval(() => {
-      if (!document.hidden) tick(Date.now())
+      if (!document.hidden && !inTray.current) tick(Date.now())
     }, 1000)
     const resume = () => {
-      if (!document.hidden) {
+      if (!document.hidden && !inTray.current) {
         tick(Date.now())
         sync()
       }
     }
     document.addEventListener('visibilitychange', resume)
     return () => {
+      clearTimeout(timeout.current)
       off()
       hidden()
       shown()
@@ -105,15 +116,7 @@ function App() {
   const nodes = view?.nodes || []
   const selected = nodes.find((n) => n.server.id === id) || nodes[0]
   const s = selected?.server
-  const online = nodes.filter((n) => n.state === 'online' && !stale(n, now)).length
   const relevant = page === 'monitor' || page === 'files'
-  const index = Object.keys(nav).indexOf(page)
-  const interval = selected?.server.interval || 0
-  const next = selected?.next || 0
-  const left = Math.ceil(Math.max(0, (next - now) / 1000))
-  const live = !!selected && selected.state === 'online' && !stale(selected, now)
-  const model = live && selected.last ? [...new Set(selected.last.gpus.map((g) => g.name))].join(' / ') : ''
-
   function go(server: Server, files = false) {
     localStorage.setItem('server', server.id)
     pick(server.id)
@@ -154,55 +157,13 @@ function App() {
       })
       .catch(fail)
   return (
-    <div className={'shell view-' + page + (running ? '' : ' still')}>
+    <div className={'shell view-' + page + (running ? '' : ' still') + (collapsed ? ' collapsed' : '')}>
       <section className="workspace">
-        <div className="window-bar">
-          <div className="brand">
-            <Logo />
-            <b>Portern</b>
-          </div>
-          <nav aria-label="主导航">
-            {(['monitor', 'files', 'servers', 'events'] as Page[]).map((key) => {
-              const { icon: Icon, label } = nav[key]
-              return (
-                <button
-                  className={'nav-item' + (page === key ? ' active' : '')}
-                  key={key}
-                  aria-current={page === key ? 'page' : undefined}
-                  onClick={() => route(key)}
-                  title={label}
-                >
-                  <Icon size={16} />
-                  {label}
-                </button>
-              )
-            })}
-            {index < 4 && (
-              <i className="nav-beam" style={{ transform: 'translateX(' + index * 100 + '%)' }} />
-            )}
-          </nav>
-          <div className="drag-space" />
-          <button
-            className={'icon' + (page === 'settings' ? ' active' : '')}
-            title="偏好设置"
-            onClick={() => route('settings')}
-          >
-            <Settings size={18} />
-          </button>
-          <button className="icon" title={view?.quiet ? '恢复桌面提醒' : '开启免打扰'} onClick={quiet}>
-            {view?.quiet ? <BellOff size={17} /> : <Bell size={17} />}
-          </button>
-          <i className="divider" />
-          <button title="最小化" onClick={() => window.runtime.WindowMinimise()}>
-            <Minus size={16} />
-          </button>
-          <button title="最大化或还原" onClick={() => window.runtime.WindowToggleMaximise()}>
-            <Square size={13} />
-          </button>
-          <button title="关闭到托盘，继续监控" className="hide" onClick={() => api.Hide()}>
-            <X size={17} />
-          </button>
-        </div>
+        <Navigation
+          {...{ nodes, selected, now, page, route, go, add, search, collapsed, fold }}
+          quiet={!!view?.quiet}
+          toggle={quiet}
+        />
         <main key={page + (relevant ? s?.id : '')}>
           <div className="content">
             {(error || view?.warning) && <Hint bad>{error || view?.warning}</Hint>}
@@ -212,23 +173,53 @@ function App() {
                 正在启动 Portern
               </div>
             ) : relevant && !selected ? (
-              <div className="card pending">
-                <Empty
-                  icon={ServerIcon}
-                  title="连接第一台服务器"
-                  text="通过 SSH 监控 Linux 服务器，随时查看负载、空闲显卡和远程目录。"
-                >
-                  <button className="btn primary" onClick={add}>
-                    <Plus />
-                    添加服务器
-                  </button>
-                </Empty>
+              <div className="welcome">
+                <section className="welcome-stage">
+                  <Planet
+                    motion={running && !modal && !picker}
+                    sample={0}
+                    power={0.15}
+                    cards={[]}
+                    focused=""
+                    focus={() => {}}
+                    pick={() => {}}
+                  />
+                  <div>
+                    <h1>连接第一台服务器</h1>
+                    <p>
+                      用已有的 SSH 配置监控 Linux 主机。
+                      <br />
+                      关闭窗口后，Portern 仍会在托盘里等待 GPU 空闲。
+                    </p>
+                    <button className="btn primary" onClick={add}>
+                      <Plus />
+                      添加服务器
+                    </button>
+                  </div>
+                </section>
+                <div className="welcome-features">
+                  <div>
+                    <ShieldCheck />
+                    <b>本机 SSH 认证</b>
+                    <p>先验证主机指纹并配置密钥，连接时可直接选择已有别名。</p>
+                  </div>
+                  <div>
+                    <BellRing />
+                    <b>按空闲卡数提醒</b>
+                    <p>设定实验需要的 GPU 数量，连续两次采样达标后收到通知。</p>
+                  </div>
+                  <div>
+                    <FolderTree />
+                    <b>只读浏览目录</b>
+                    <p>从指定路径展开目录树，搜索文件名，复制远程路径。</p>
+                  </div>
+                </div>
               </div>
             ) : page === 'monitor' ? (
               <Monitor
                 node={selected}
-                motion={running && !modal}
-                switcher={<HostSwitch {...{ nodes, selected, now, go, add }} />}
+                motion={running && !modal && !picker}
+                switcher={<HostName name={s.name} search={search} />}
                 now={now}
                 edit={() => edit(s)}
                 alert={() => alerts(s)}
@@ -240,12 +231,12 @@ function App() {
               <Files
                 key={[s.id, s.host, s.config, s.port, s.user, s.root, s.identity].join('|')}
                 server={s}
-                switcher={<HostSwitch {...{ nodes, selected, now, go, add }} files />}
+                switchHost={search}
                 toast={toast}
               />
             ) : page === 'servers' ? (
               <Connections
-                {...{ nodes, now, add, go, edit, alerts, save }}
+                {...{ nodes, now, add, go, edit, alerts, save, toast }}
                 remove={(server) => dialog({ kind: 'remove', server })}
               />
             ) : page === 'events' ? (
@@ -260,6 +251,8 @@ function App() {
               />
             ) : (
               <Preferences
+                theme={theme}
+                changeTheme={changeTheme}
                 reduce={!motion || systemStill}
                 systemStill={systemStill}
                 toggleMotion={toggleMotion}
@@ -271,159 +264,23 @@ function App() {
             )}
           </div>
         </main>
-        <footer className="status-bar">
-          <button title="查看服务器连接" onClick={() => route('servers')}>
-            <Activity size={14} />
-            <span>
-              {online} / {nodes.length} 台在线
-            </span>
-          </button>
-          {relevant && s && (
-            <>
-              <i />
-              {model && <span className="ellipsis machine">{model}</span>}
-              <span className="sampling">
-                {s.paused ? (
-                  '监控已暂停'
-                ) : selected.busy ? (
-                  '正在采样'
-                ) : live ? (
-                  <>
-                    <span className="timing">
-                      <em style={{ width: Math.min(100, (left / interval) * 100) + '%' }} />
-                    </span>
-                    {left}s 后采样
-                  </>
-                ) : left > 0 ? (
-                  left + 's 后重试'
-                ) : (
-                  '等待采样'
-                )}
-              </span>
-            </>
-          )}
-          <button
-            className="motion-control"
-            onClick={toggleMotion}
-            disabled={systemStill}
-            title={systemStill ? '已跟随系统减少动效' : motion ? '暂停视觉动效，继续采样' : '开启动效'}
-          >
-            {motion && !systemStill ? <Pause size={11} /> : <Play size={11} />}
-            {motion && !systemStill ? '暂停动效' : '减少动效中'}
-          </button>
-          <i />
-          <span className="clock">{new Date(now).toLocaleTimeString('zh-CN', { hour12: false })}</span>
-        </footer>
       </section>
+      {picker && <HostPicker {...{ nodes, selected, now, page, go, add }} close={() => showPicker(false)} />}
       {modal?.kind === 'edit' && <Editor server={modal.server} close={close} save={persist} />}
       {modal?.kind === 'alerts' && (
         <Alerts
           server={modal.server}
           close={close}
           save={persist}
+          quiet={!!view?.quiet}
           count={nodes.find((n) => n.server.id === modal.server.id)?.last?.gpus.length || 0}
         />
       )}
       {modal?.kind === 'remove' && <Remove server={modal.server} close={close} remove={remove} />}
       {message && (
-        <div className="toast" role="status">
+        <div className={'toast' + (message.error ? ' error' : '')} role="status">
           {message.error ? <CircleAlert size={17} /> : <CheckCircle2 size={17} />}
           {message.msg}
-        </div>
-      )}
-    </div>
-  )
-}
-function HostSwitch({
-  nodes,
-  selected,
-  now,
-  go,
-  add,
-  files = false,
-}: {
-  nodes: View['nodes']
-  selected: View['nodes'][number]
-  now: number
-  go: (s: Server, files: boolean) => void
-  add: () => void
-  files?: boolean
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    const outside = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        ref.current?.querySelector('button')?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [open])
-  return (
-    <div
-      className="hosts"
-      ref={ref}
-      onBlur={(e) => {
-        if (e.relatedTarget && !ref.current?.contains(e.relatedTarget as Node)) setOpen(false)
-      }}
-    >
-      <button
-        className="switch-host"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        title={'切换服务器 · ' + selected.server.name}
-      >
-        <span className="ellipsis">{selected.server.name}</span>
-        <ChevronDown size={files ? 14 : 18} />
-      </button>
-      {open && (
-        <div className="host-pop">
-          <div className="host-title">
-            我的服务器 <span>{nodes.length}</span>
-          </div>
-          <div className="host-list">
-            {nodes.map((n) => {
-              const state = stale(n, now) ? 'offline' : n.state
-              return (
-                <button
-                  className={n === selected ? 'selected' : ''}
-                  key={n.server.id}
-                  onClick={() => {
-                    setOpen(false)
-                    go(n.server, files)
-                  }}
-                >
-                  <i className={'dot ' + state} />
-                  <span className="ellipsis">{n.server.name}</span>
-                  <small>
-                    {state === 'online' && n.last?.gpus.length && !n.last.warning
-                      ? n.last.idle + '/' + n.last.gpus.length + ' GPU'
-                      : statuses[state]}
-                  </small>
-                </button>
-              )
-            })}
-          </div>
-          <button
-            className="add-host"
-            onClick={() => {
-              setOpen(false)
-              add()
-            }}
-          >
-            <Plus size={15} />
-            添加服务器
-          </button>
         </div>
       )}
     </div>

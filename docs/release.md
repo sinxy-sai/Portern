@@ -38,22 +38,26 @@ git remote -v
 git show --no-patch v1.0.0
 ```
 
-准备新版本时，在核对过的提交上创建对应的附注标签，只推送新标签，并替换下方示例中的版本号。保留已发布标签及对应的下载文件。确认 [SECURITY.md](../SECURITY.md) 中的私密漏洞报告入口可用。
+准备新版本时，在核对过的提交上创建对应的附注标签，只推送新标签。保留已发布标签及对应的下载文件。确认 [SECURITY.md](../SECURITY.md) 中的私密漏洞报告入口可用。
 
 ## 创建发布草稿
 
-等待标签对应的 **Windows x64** 工作流成功。确认构建来自正确的提交。下载 `Portern-windows-x64` 归档，将其中的安装程序、便携 ZIP 和两个校验文件一起解压到 `dist`。仅未签名版本可改用从对应标签独立构建并已验证的本地文件。不要混用两次构建的产物。保留 `Portern-Setup-x64.exe` 文件名，README 的最新安装版链接依赖它。
+等待标签对应的 **Windows x64** 工作流成功。确认构建来自正确的提交。下载 `Portern-windows-x64` 归档，将其中的安装程序、便携 ZIP 和两个校验文件一起解压到独立的版本目录，如 `dist/v1.1.0`。仅未签名版本可改用从对应标签独立构建并已验证的本地文件。不要混用两次构建的产物。保留 `Portern-Setup-x64.exe` 文件名，README 的最新安装版链接依赖它。
+
+根据本版更新记录编写发布说明，保存到版本目录中的 `release-notes.md`。包含下载链接、升级步骤、签名状态、政策链接和构建记录。
 
 ```powershell
+$tag = 'v' + (Get-Content -Raw frontend/package.json | ConvertFrom-Json).version
+$dir = "dist/$tag"
 $assets = @()
-foreach ($file in 'dist/Portern-Setup-x64.exe','dist/Portern-v1.0.0-windows-x64.zip') {
+foreach ($file in "$dir/Portern-Setup-x64.exe","$dir/Portern-$tag-windows-x64.zip") {
     $expected = ((Get-Content -Raw -LiteralPath "$file.sha256") -split '\s+')[0]
     if ((Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ne $expected) {
         throw "SHA-256 mismatch for $file"
     }
     $assets += @($file, "$file.sha256")
 }
-gh release create v1.0.0 @assets --repo sinxy-sai/Portern --draft --verify-tag --title "Portern v1.0.0" --notes-file CHANGELOG.md
+gh release create $tag @assets --repo sinxy-sai/Portern --draft --verify-tag --title "Portern $tag" --notes-file "$dir/release-notes.md"
 ```
 
-首版可以使用完整的更新记录。后续版本仅摘录对应章节。打开草稿，核对四个下载文件名、平台、版本、签名说明和链接，确认后在 GitHub 上手动发布。发布后从下载页重新获取两组文件并分别校验。
+打开草稿，核对四个下载文件名、平台、版本、签名说明和链接，确认后在 GitHub 上手动发布。发布后从下载页重新获取两组文件并分别校验。

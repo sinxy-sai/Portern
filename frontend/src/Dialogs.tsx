@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BellRing, CheckCircle2, FolderOpen, PlugZap, ServerCog, Trash2 } from 'lucide-react'
 import { api, errorText, type Server, type Alias } from './api'
 import { Hint, Modal, Spinner, Toggle } from './ui'
@@ -10,7 +10,12 @@ export function Editor({ server, close, save }: Props) {
   const [busy, setBusy] = useState('')
   const [error, fail] = useState('')
   const [success, pass] = useState('')
+  const result = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (error || success) result.current?.scrollIntoView({ block: 'nearest' })
+  }, [error, success])
   const add = !server.id
+  const [advanced, expand] = useState(!!(server.identity || server.config))
   useEffect(() => {
     api
       .Aliases()
@@ -33,6 +38,8 @@ export function Editor({ server, close, save }: Props) {
   function useAlias(i: string) {
     if (!i) return
     const a = choices[+i]
+    if (!a) return
+    expand(!!a.config)
     change({
       host: a.host,
       root: a.root,
@@ -84,94 +91,105 @@ export function Editor({ server, close, save }: Props) {
           submit(false)
         }}
       >
-        <fieldset disabled={!!busy} className="modal-body form">
-          {choices.length > 0 && (
-            <label className="alias">
-              从本机 SSH 配置填入
-              <select value="" onChange={(e) => useAlias(e.target.value)}>
-                <option value="">选择 SSH 别名…</option>
-                {choices.map((a, i) => (
-                  <option key={i} value={i}>
-                    {a.host}　{a.config || '~/.ssh/config'}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div className="fields two">
-            <label>
-              显示名称
-              <input
-                value={s.name}
-                maxLength={55}
-                onChange={(e) => change({ name: e.target.value })}
-                placeholder="默认使用主机名"
-              />
-            </label>
-            <label>
-              主机地址或 SSH 别名
-              <input
-                value={s.host}
-                required
-                spellCheck={false}
-                onChange={(e) => change({ host: e.target.value })}
-                placeholder="域名、IP 或别名"
-              />
-            </label>
-          </div>
-          <div className="fields three">
-            <label>
-              用户名
-              <input
-                value={s.user}
-                onChange={(e) => change({ user: e.target.value })}
-                placeholder="沿用 SSH 配置"
-              />
-            </label>
-            <label>
-              端口
-              <input
-                type="number"
-                min="1"
-                max="65535"
-                value={s.port || ''}
-                onChange={(e) => change({ port: +e.target.value })}
-                placeholder="默认 22"
-              />
-            </label>
-            <label>
-              采样间隔
-              <select value={s.interval} onChange={(e) => change({ interval: +e.target.value })}>
-                {[15, 30, 60, 120, 300].map((t) => (
-                  <option value={t} key={t}>
-                    {t < 60 ? t + ' 秒' : t / 60 + ' 分钟'}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <label>
-            远程起始目录
-            <input
-              value={s.root}
-              spellCheck={false}
-              onChange={(e) => change({ root: e.target.value })}
-              placeholder="绝对路径或 ~（主目录）"
-            />
-          </label>
-          {field('config', 'SSH 配置文件', '可选，默认 ~/.ssh/config')}
-          {field('identity', '私钥文件', '可选，默认使用 OpenSSH 配置或 ssh-agent')}
-          <p className="helper">
-            支持 Linux 主机。请使用可信的本机配置，首次连接需先在 OpenSSH 核对主机指纹并配置免交互登录。
-          </p>
-          {error && <Hint bad>{error}</Hint>}
-          {success && (
-            <div className="success">
-              <CheckCircle2 size={15} />
-              {success}
+        <div className="modal-body">
+          <fieldset disabled={!!busy} className="form">
+            {choices.length > 0 && (
+              <label className="alias">
+                从本机 SSH 配置填入
+                <select value="" onChange={(e) => useAlias(e.target.value)}>
+                  <option value="">选择 SSH 别名…</option>
+                  {choices.map((a, i) => (
+                    <option key={i} value={i}>
+                      {a.host}　{a.config || '~/.ssh/config'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <div className="fields two">
+              <label>
+                显示名称
+                <input
+                  value={s.name}
+                  maxLength={55}
+                  onChange={(e) => change({ name: e.target.value })}
+                  placeholder="默认使用主机名"
+                />
+              </label>
+              <label>
+                主机地址或 SSH 别名
+                <input
+                  value={s.host}
+                  required
+                  spellCheck={false}
+                  onChange={(e) => change({ host: e.target.value })}
+                  placeholder="域名、IP 或别名"
+                />
+              </label>
             </div>
-          )}
-        </fieldset>
+            <div className="fields three">
+              <label>
+                用户名
+                <input
+                  value={s.user}
+                  onChange={(e) => change({ user: e.target.value })}
+                  placeholder="沿用 SSH 配置"
+                />
+              </label>
+              <label>
+                端口
+                <input
+                  type="number"
+                  min="1"
+                  max="65535"
+                  value={s.port || ''}
+                  onChange={(e) => change({ port: +e.target.value })}
+                  placeholder="默认 22"
+                />
+              </label>
+              <label>
+                采样间隔
+                <select value={s.interval} onChange={(e) => change({ interval: +e.target.value })}>
+                  {[15, 30, 60, 120, 300].map((t) => (
+                    <option value={t} key={t}>
+                      {t < 60 ? t + ' 秒' : t / 60 + ' 分钟'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label>
+              远程起始目录
+              <input
+                value={s.root}
+                spellCheck={false}
+                onChange={(e) => change({ root: e.target.value })}
+                placeholder="绝对路径或 ~（主目录）"
+              />
+            </label>
+            <details className="extra-options" open={advanced} onToggle={(e) => expand(e.currentTarget.open)}>
+              <summary>
+                SSH 高级选项 <small>{s.config || s.identity ? '已指定路径' : '配置文件与私钥'}</small>
+              </summary>
+              {field('config', 'SSH 配置文件', '可选，默认 ~/.ssh/config')}
+              {field('identity', '私钥文件', '可选，默认使用 OpenSSH 配置或 ssh-agent')}
+            </details>
+            <p className="helper">
+              支持 Linux 主机。请使用可信的本机配置，首次连接需先在 OpenSSH 核对主机指纹并配置免交互登录。
+            </p>
+            {(error || success) && (
+              <div ref={result} role="status">
+                {error && <Hint bad>{error}</Hint>}
+                {success && (
+                  <div className="success">
+                    <CheckCircle2 size={15} />
+                    {success}
+                  </div>
+                )}
+              </div>
+            )}
+          </fieldset>
+        </div>
         <div className="modal-footer">
           <button
             type="button"
@@ -194,15 +212,16 @@ export function Editor({ server, close, save }: Props) {
   )
 }
 
-export function Alerts({ server: s, save, close, count }: { count: number } & Props) {
-  const [target, setTarget] = useState(s.alert)
+export function Alerts({ server: s, save, close, count, quiet }: { count: number; quiet: boolean } & Props) {
+  const [enabled, enable] = useState(s.alert > 0)
+  const [target, setTarget] = useState(s.alert || 1)
   const [notify, setNotify] = useState(s.notify)
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
   async function update() {
     wait(true)
     try {
-      await save({ ...s, alert: target, notify })
+      await save({ ...s, alert: enabled ? target : 0, notify })
     } catch (e) {
       fail(errorText(e))
     } finally {
@@ -218,19 +237,34 @@ export function Alerts({ server: s, save, close, count }: { count: number } & Pr
             <b>GPU 空闲提醒</b>
             <p>连续两次采样达到目标后通知一次。</p>
           </div>
-          <Toggle label="GPU 空闲提醒" on={target > 0} change={() => setTarget(target ? 0 : 1)} />
+          <Toggle label="GPU 空闲提醒" on={enabled} change={() => enable(!enabled)} />
         </div>
-        {target > 0 && (
+        {enabled && (
           <div className="target">
             <span>至少空闲</span>
-            <select value={target} onChange={(e) => setTarget(+e.target.value)}>
-              {Array.from({ length: Math.max(count || 8, s.alert) }, (_, i) => (
-                <option key={i} value={i + 1}>
-                  {i + 1} 张 GPU
-                </option>
-              ))}
-            </select>
+            {count > 0 && count <= 4 && s.alert <= count ? (
+              Array.from({ length: count }, (_, i) => (
+                <button aria-pressed={target === i + 1} key={i + 1} onClick={() => setTarget(i + 1)}>
+                  {i + 1} 张
+                </button>
+              ))
+            ) : (
+              <select
+                aria-label="至少空闲的 GPU 数量"
+                value={target}
+                onChange={(e) => setTarget(+e.target.value)}
+              >
+                {Array.from({ length: Math.max(count || 8, s.alert) }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {i + 1} 张 GPU
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
+        )}
+        {enabled && count > 0 && target > count && (
+          <Hint bad>目标超过上次采样的显卡总数（{count} 张）。</Hint>
         )}
         <div className="setting">
           <div>
@@ -241,7 +275,7 @@ export function Alerts({ server: s, save, close, count }: { count: number } & Pr
         </div>
         <Hint>
           {count ? '当空闲卡数低于目标后，再次达标会重新提醒。' : '检测到 NVIDIA 显卡后可触发空闲提醒。'}
-          免打扰期间仍保留活动记录。
+          {quiet && <b>免打扰已开启，提醒仅写入活动记录。可用顶部铃铛恢复桌面通知。</b>}
         </Hint>
         {error && <Hint bad>{error}</Hint>}
       </div>

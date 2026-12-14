@@ -1,11 +1,11 @@
 import { memo, useMemo, useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, ChartSpline } from 'lucide-react'
-import { nowText, unit, type Point, type Sample } from './api'
+import { dateText, nowText, unit, type Point, type Sample } from './api'
 
 const lines = [
-  { key: 'cpu', title: 'CPU', color: 'var(--blue)' },
-  { key: 'memory', title: '内存', color: 'var(--iris)' },
-  { key: 'gpu', title: 'GPU', color: 'var(--teal)' },
+  { key: 'cpu', title: 'CPU', color: 'var(--ink)' },
+  { key: 'memory', title: '内存', color: 'var(--secondary-line)' },
+  { key: 'gpu', title: 'GPU', color: 'var(--blue)' },
 ] as const
 const periods = [
   { title: '30 分钟', ms: 1800000 },
@@ -13,6 +13,10 @@ const periods = [
   { title: '24 小时', ms: 86400000 },
 ]
 type SeriesKey = (typeof lines)[number]['key'] | 'idle'
+function reading(point: Point, key: SeriesKey) {
+  if (point[key] < 0) return '—'
+  return key === 'idle' ? point.idle + ' 张' : point[key].toFixed(1) + '%'
+}
 function trace(
   points: Point[],
   key: SeriesKey,
@@ -54,28 +58,42 @@ export const Trend = memo(function Trend({
   const end = Math.max(history.at(-1)?.at ?? 0, now)
   const start = end - periods[period].ms
   const visible = useMemo(() => history.filter((p) => p.at >= start), [history, start])
-  const x = (at: number) => ((at - start) * 600) / (end - start)
   const gap = interval * 1800 + 10000
-  const series = idle
-    ? [{ key: 'idle', title: '空闲 GPU', color: 'var(--teal)' } as const]
-    : visible.some((p) => p.gpu >= 0)
-      ? lines
-      : lines.slice(0, 2)
-  const ceiling = idle ? Math.max(cards, ...visible.map((p) => p.idle)) : 100
-  const y = (n: number) => 110 - Math.min(n / ceiling, 1) * 108
+  const series = useMemo(
+    () =>
+      idle
+        ? [{ key: 'idle', title: '空闲 GPU', color: 'var(--blue)' } as const]
+        : visible.some((p) => p.gpu >= 0)
+          ? lines
+          : lines.slice(0, 2),
+    [idle, visible],
+  )
+  // A time range without GPU data can remove the last visible series.
+  const muted = series.every((l) => hidden.includes(l.key)) ? [] : hidden
+  const shown = series.filter((l) => !muted.includes(l.key))
+  const { ceiling, x, y, paths } = useMemo(() => {
+    const ceiling = idle ? Math.max(cards, ...visible.map((p) => p.idle)) : 100
+    const x = (at: number) => ((at - start) * 600) / (end - start)
+    const y = (n: number) => 110 - Math.min(n / ceiling, 1) * 108
+    const paths = new Map(series.map(({ key }) => [key, trace(visible, key, x, y, gap)]))
+    return { ceiling, x, y, paths }
+  }, [series, visible, cards, idle, start, end, gap])
   const ticks = idle
     ? ceiling <= 4
       ? Array.from({ length: ceiling + 1 }, (_, i) => ceiling - i)
       : [ceiling, Math.floor(ceiling / 2), 0]
     : [100, 50, 0]
-  const hover =
+  const last = visible.length - 1
+  const index =
     cursor == null
-      ? null
-      : visible.reduce<Point | null>(
-          (a, p) => (!a || Math.abs(cursor - x(p.at)) < Math.abs(cursor - x(a.at)) ? p : a),
-          null,
+      ? last
+      : visible.reduce(
+          (best, p, i) => (Math.abs(cursor - p.at) < Math.abs(cursor - visible[best].at) ? i : best),
+          0,
         )
-  const focus = hover || visible.at(-1)
+  const focus = visible[index]
+  const hover = cursor == null ? undefined : focus
+  const stamp = (at: number) => (period === 2 ? dateText(at) + ' ' : '') + nowText(at)
   return (
     <div className="card trends">
       <header>
@@ -84,7 +102,10 @@ export const Trend = memo(function Trend({
             className="mode"
             value={idle ? 'idle' : 'util'}
             aria-label="趋势指标"
-            onChange={(e) => setIdle(e.target.value === 'idle')}
+            onChange={(e) => {
+              setCursor(undefined)
+              setIdle(e.target.value === 'idle')
+            }}
           >
             <option value="util">资源趋势</option>
             <option value="idle">空闲卡数</option>
@@ -96,19 +117,29 @@ export const Trend = memo(function Trend({
           {series.map((l) => (
             <button
               key={l.key}
-              className={hidden.includes(l.key) ? 'muted' : ''}
+              aria-pressed={!muted.includes(l.key)}
+              disabled={shown.length === 1 && !muted.includes(l.key)}
+              className={muted.includes(l.key) ? 'muted' : ''}
               onClick={() =>
-                setHidden((h) => (h.includes(l.key) ? h.filter((k) => k !== l.key) : [...h, l.key]))
+                setHidden(muted.includes(l.key) ? muted.filter((k) => k !== l.key) : [...muted, l.key])
               }
             >
-              <i style={{ background: l.color }} />
+              <i className={l.key === 'memory' ? 'dashed' : undefined} style={{ background: l.color }} />
               {l.title}
             </button>
           ))}
         </div>
         <div className="segment">
           {periods.map((p, i) => (
-            <button key={i} className={period === i ? 'active' : ''} onClick={() => periodSet(i)}>
+            <button
+              key={i}
+              className={period === i ? 'active' : ''}
+              aria-pressed={period === i}
+              onClick={() => {
+                setCursor(undefined)
+                periodSet(i)
+              }}
+            >
               {p.title}
             </button>
           ))}
@@ -116,10 +147,43 @@ export const Trend = memo(function Trend({
       </header>
       <div
         className="graph"
+        role={focus ? 'slider' : undefined}
+        tabIndex={focus ? 0 : undefined}
+        aria-label="历史采样，左右方向键逐点查看"
+        aria-valuemin={focus ? 0 : undefined}
+        aria-valuemax={focus ? last : undefined}
+        aria-valuenow={focus ? index : undefined}
+        aria-valuetext={
+          focus
+            ? [stamp(focus.at), ...shown.map((l) => l.title + ' ' + reading(focus, l.key))].join('，')
+            : undefined
+        }
+        onFocus={() => {
+          if (focus) setCursor(focus.at)
+        }}
+        onBlur={() => setCursor(undefined)}
+        onKeyDown={(e) => {
+          if (!focus || e.altKey || e.ctrlKey) return
+          const positions: Record<string, number> = {
+            ArrowLeft: index - 1,
+            ArrowRight: index + 1,
+            ArrowDown: index - 1,
+            ArrowUp: index + 1,
+            Home: 0,
+            End: last,
+          }
+          if (e.key === 'Escape') {
+            setCursor(undefined)
+            return
+          }
+          if (!Object.hasOwn(positions, e.key)) return
+          e.preventDefault()
+          setCursor(visible[Math.max(0, Math.min(last, positions[e.key]))].at)
+        }}
         onMouseLeave={() => setCursor(undefined)}
         onMouseMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect()
-          setCursor(((e.clientX - r.left) * 600) / r.width)
+          setCursor(start + ((e.clientX - r.left) * (end - start)) / r.width)
         }}
       >
         {ticks.map((t) => (
@@ -137,24 +201,23 @@ export const Trend = memo(function Trend({
           {(idle ? ticks.map(y) : [2, 29, 56, 83, 110]).map((n) => (
             <path d={'M0 ' + n + 'H600'} key={n} stroke="var(--stroke)" strokeDasharray="3 5" />
           ))}
-          {series.map((l) =>
-            hidden.includes(l.key) ? null : (
-              <path
-                key={l.key}
-                d={trace(visible, l.key, x, y, gap)}
-                stroke={l.color}
-                fill="none"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            ),
-          )}
+          {shown.map((l) => (
+            <path
+              key={l.key}
+              d={paths.get(l.key)}
+              stroke={l.color}
+              fill="none"
+              strokeWidth={l.key === 'gpu' ? 2.4 : 2}
+              strokeDasharray={l.key === 'memory' ? '5 3' : undefined}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
         </svg>
         {focus &&
-          series.map((l) =>
-            focus[l.key] < 0 || hidden.includes(l.key) ? null : (
+          shown.map((l) =>
+            focus[l.key] < 0 ? null : (
               <i
                 key={l.key}
                 className="point"
@@ -182,17 +245,11 @@ export const Trend = memo(function Trend({
                 transform: x(hover.at) > 345 ? 'translateX(calc(-100% - 12px))' : 'translateX(12px)',
               }}
             >
-              <b>{nowText(hover.at)}</b>
-              {series.map((l) => (
+              <b>{stamp(hover.at)}</b>
+              {shown.map((l) => (
                 <div key={l.key}>
                   {l.title}
-                  <strong>
-                    {hover[l.key] < 0
-                      ? '—'
-                      : l.key === 'idle'
-                        ? hover.idle + ' 张'
-                        : hover[l.key].toFixed(1) + '%'}
-                  </strong>
+                  <strong>{reading(hover, l.key)}</strong>
                 </div>
               ))}
               {!idle && hover.idle >= 0 && (
@@ -231,20 +288,7 @@ function Speed({ kind, value, points }: { kind: 'rx' | 'tx'; value: number; poin
       </div>
       {points.length > 1 && (
         <svg className="spark" viewBox="0 0 96 36" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id={kind} x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor="currentColor" stopOpacity=".22" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <polygon points={'0,36 ' + poly + ' 96,36'} fill={'url(#' + kind + ')'} />
-          <polyline
-            points={poly}
-            stroke="currentColor"
-            strokeWidth="1.8"
-            fill="none"
-            strokeLinejoin="round"
-          />
+          <polyline points={poly} stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round" />
         </svg>
       )}
     </div>

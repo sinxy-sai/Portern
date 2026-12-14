@@ -29,19 +29,16 @@ govulncheck -tags 'desktop,production' ./...
 
 打包使用 Inno Setup 7.1.1。首次构建会下载经校验的便携编译器。离线构建与安装测试见[贡献指南](../CONTRIBUTING.md)。在干净的测试账户运行 `.\scripts\test-installer.ps1`，确认重复安装、开始菜单和桌面快捷方式、Windows 卸载项及数据保留符合预期。分别检查中英文界面，确认托盘运行时能提示先退出。用空配置检查启动、托盘隐藏与再次唤回，再用获准的测试主机验证采样和目录浏览。首版应用与安装包均未做 Windows 代码签名。
 
-## 首次推送
+## 合并与打标签
 
-确认仓库所有者、名称、可见性和本地标签所指的版本。下列命令会创建公开仓库并上传源码，需要已登录的 GitHub CLI。仓库已存在时跳过创建，先确认 `origin` 指向正确的空仓库。切勿用强制推送覆盖已有历史。
+本仓库已经发布首版，`main` 受分支规则保护。先从工作分支发起 Pull Request，核对差异和 Windows 测试结果，合并后才为对应的主分支提交打标签。下面的只读命令可用于核对首版。
 
 ```powershell
 git remote -v
 git show --no-patch v1.0.0
-gh repo create sinxy-sai/Portern --public --source=. --remote=origin --description "A Windows tray monitor for Linux servers and GPU availability over SSH"
-git push -u origin main
-git push origin v1.0.0
 ```
 
-如果准备新版本，在审查通过的提交上创建相应的附注标签，并替换命令里的版本号。建议在仓库设置中启用私密漏洞报告，确认 [SECURITY.md](../SECURITY.md) 的报告入口可用。
+准备新版本时，在核对过的提交上创建对应的附注标签，只推送新标签，并替换下方示例中的版本号。保留已发布标签及对应的下载文件。确认 [SECURITY.md](../SECURITY.md) 中的私密漏洞报告入口可用。
 
 ## 创建发布草稿
 

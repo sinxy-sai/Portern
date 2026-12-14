@@ -2,7 +2,7 @@
 
 欢迎用中文或英文反馈问题。涉及隐私或安全风险的内容请先阅读 [SECURITY.md](SECURITY.md)。
 
-外部贡献通过 Pull Request 提交，由[维护者](MAINTAINERS.md#简体中文)在合并前审查。涉及 SSH、数据保存、网络请求或诊断的改动，请说明数据流向和用户如何控制，并同步更新[隐私政策](PRIVACY.md#简体中文)。涉及构建、打包或签名的改动，请对照 [Code signing policy](CODE_SIGNING.md#简体中文) 核对来源、权限和校验方式。
+请从工作分支向受保护的 `main` 发起 Pull Request。外部贡献由[维护者](MAINTAINERS.md#简体中文)在合并前审查。涉及 SSH、数据保存、网络请求或诊断的改动，请说明数据流向和用户如何控制，并同步更新[隐私政策](PRIVACY.md#简体中文)。涉及构建、打包或签名的改动，请对照 [Code signing policy](CODE_SIGNING.md#简体中文) 核对来源、权限和校验方式。
 
 ## 本地运行
 

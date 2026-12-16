@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Laptop,
   Sun,
@@ -235,6 +235,54 @@ export function Events({
   )
 }
 
+function AutoStartSetting({ toast }: { toast: Toast }) {
+  const [on, setOn] = useState<boolean>()
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (saving) return
+    let active = true
+    async function read() {
+      try {
+        const enabled = await api.AutoStart()
+        if (active) {
+          setOn(enabled)
+          setError('')
+        }
+      } catch (e) {
+        if (active) setError('无法读取开机启动设置 · ' + errorText(e))
+      }
+    }
+    read()
+    window.addEventListener('focus', read)
+    return () => {
+      active = false
+      window.removeEventListener('focus', read)
+    }
+  }, [saving])
+  async function change() {
+    setSaving(true)
+    try {
+      await api.SetAutoStart(!on)
+      setOn(!on)
+      toast(on ? '已关闭开机启动' : '已设为登录后自动启动')
+    } catch (e) {
+      toast('无法更改开机启动设置 · ' + errorText(e), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <div className="setting">
+      <div>
+        <b>开机启动</b>
+        <p className={error ? 'err-text' : ''}>{error || '登录 Windows 后自动在托盘监控，不打开主窗口。'}</p>
+      </div>
+      <Toggle label="开机启动" on={!!on} disabled={saving || on === undefined || !!error} change={change} />
+    </div>
+  )
+}
+
 export function Settings({
   theme,
   changeTheme,
@@ -327,6 +375,12 @@ export function Settings({
             发送测试
           </button>
         </div>
+      </section>
+      <section className="card prefs">
+        <header>
+          <h3>启动与监控</h3>
+        </header>
+        <AutoStartSetting toast={toast} />
         <div className="setting">
           <div>
             <b>采样与空闲阈值</b>

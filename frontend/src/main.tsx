@@ -68,6 +68,8 @@ function App() {
     try {
       const state = await api.State()
       if (request === seq.current) {
+        inTray.current = state.inTray
+        setVisible(!state.inTray)
         update(state)
         setError('')
       }
@@ -80,6 +82,7 @@ function App() {
     const respect = () => setStill(pref.matches)
     pref.addEventListener('change', respect)
     const hidden = window.runtime.EventsOn('portern:hide', () => {
+      ++seq.current
       inTray.current = true
       setVisible(false)
     })

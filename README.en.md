@@ -18,7 +18,7 @@ Portern monitors multiple Linux hosts over SSH from the Windows system tray. Che
 
 ## Quick start
 
-1. Download `Portern-Setup-x64.exe` and its `.sha256` file from [Releases](https://github.com/sinxy-sai/Portern/releases/latest). **The v1.1.0 installer and application are unsigned.** Follow the [Code signing policy](CODE_SIGNING.md) to verify your download. Run the installer, choose whether to create a desktop shortcut, and launch Portern from Start. Setup checks for WebView2 Runtime and OpenSSH Client. For portable use, extract the Windows x64 ZIP instead.
+1. Download `Portern-Setup-x64.exe` and its `.sha256` file from [Releases](https://github.com/sinxy-sai/Portern/releases/latest). **The v1.1.1 installer and application are unsigned.** Follow the [Code signing policy](CODE_SIGNING.md) to verify your download. Run the installer, choose whether to create a desktop shortcut, and launch Portern from Start. Setup checks for WebView2 Runtime and OpenSSH Client. For portable use, extract the Windows x64 ZIP instead.
 2. Verify the server fingerprint with its administrator. Check that your trusted SSH configuration works without a prompt, for example `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes lab-gpu 'echo ready'`. You can use a key, ssh-agent and a configured ProxyJump.
 3. Start `Portern.exe`. Choose **添加服务器** (Add server), select an alias or enter a host, and set the starting directory to `~` or an absolute path. Test with **测试连接**, then save. The disk reading is for the filesystem containing that directory.
 4. Choose **空闲提醒** (Idle alert) to set a GPU target. Close the window to keep monitoring. Click the tray icon or launch Portern again to bring it back. Choose **退出监控** in the tray menu to quit.
@@ -30,12 +30,13 @@ An idle GPU has zero reported compute processes, at most 5% utilization and at l
 ## Daily use
 
 - Press **Ctrl+K** to find a host by name, SSH alias or address. Press **Ctrl+B** to toggle the sidebar or **Ctrl+,** to select a light, dark or system theme.
+- In **偏好设置 → 启动与监控**, enable **开机启动** to resume active connections in the tray when you sign in to Windows. It is off by default and applies only to your Windows account. Launching Portern manually still opens the window. If you disabled Portern in Windows Startup apps, re-enable it there too.
 - Switch between GPU cards and a list. **复制卡号** copies idle GPU indices such as `1,3`. Portern disables copying when samples are stale or incomplete, or monitoring is paused or offline.
 - In **文件浏览** (Files), use **Ctrl+F** to search the current directory, **Alt+Left / Right** to move through history and **Alt+Up** to go up a directory.
 
 ## Updates and removal
 
-Quit from the tray before updating or uninstalling. To update, run the new installer. To uninstall, find Portern under **Settings → Apps → Installed apps**. For the portable version, remove the extracted files. Both editions share one profile. Uninstall keeps it so that you can reinstall later. To clear it permanently, quit all editions and back up any data you need before removing `%LOCALAPPDATA%\Portern`. Leave SSH files in place.
+Quit from the tray before updating or uninstalling. To update, run the new installer. To uninstall, find Portern under **Settings → Apps → Installed apps**. Before moving or deleting a portable copy, turn off **开机启动**. You can enable it again from the new location. Both editions share one profile. Uninstall keeps it so that you can reinstall later. To clear it permanently, quit all editions and back up any data you need before removing `%LOCALAPPDATA%\Portern`. Leave SSH files in place.
 
 ## Data and builds
 

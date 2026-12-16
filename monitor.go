@@ -22,6 +22,7 @@ type Status struct {
 type View struct {
 	Nodes   []Status `json:"nodes"`
 	Quiet   bool     `json:"quiet"`
+	InTray  bool     `json:"inTray"`
 	Events  []Event  `json:"events"`
 	Warning string   `json:"warning"`
 }

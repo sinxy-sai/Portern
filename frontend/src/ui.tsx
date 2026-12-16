@@ -140,13 +140,24 @@ export function CopyButton({ text, toast }: { text: string; toast: Toast }) {
     </button>
   )
 }
-export function Toggle({ on, change, label }: { on: boolean; change: () => void; label: string }) {
+export function Toggle({
+  on,
+  change,
+  label,
+  disabled,
+}: {
+  on: boolean
+  change: () => void
+  label: string
+  disabled?: boolean
+}) {
   return (
     <button
       className={'toggle' + (on ? ' on' : '')}
       aria-label={label}
       role="switch"
       aria-checked={on}
+      disabled={disabled}
       onClick={change}
     >
       <span>{on && <Check size={11} />}</span>

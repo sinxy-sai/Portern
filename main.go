@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -28,6 +29,7 @@ type App struct {
 	tray      *tray
 	ready     chan struct{}
 	startOnce sync.Once
+	inTray    atomic.Bool
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -42,7 +44,12 @@ func (a *App) startup(ctx context.Context) {
 
 func (a *App) show() {
 	<-a.ready
-	wr.WindowShow(a.ctx)
+	if a.inTray.Swap(false) {
+		// Show also reveals a window whose launcher requested SW_HIDE.
+		wr.Show(a.ctx)
+	} else {
+		wr.WindowShow(a.ctx)
+	}
 	wr.EventsEmit(a.ctx, "portern:show")
 	a.Refresh("")
 }
@@ -56,6 +63,7 @@ func (a *App) changed(e *Event) {
 func (a *App) State() View {
 	<-a.ready
 	v := a.mon.view()
+	v.InTray = a.inTray.Load()
 	if !a.tray.active.Load() {
 		v.Warning = "托盘图标暂不可用。可再次启动 Portern 唤回窗口。"
 	}
@@ -137,6 +145,7 @@ func (a *App) TestNotification() error {
 	return nil
 }
 func (a *App) Hide() {
+	a.inTray.Store(true)
 	wr.EventsEmit(a.ctx, "portern:hide")
 	wr.WindowHide(a.ctx)
 }
@@ -167,15 +176,34 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	startHidden := isAutoStart(os.Args[1:])
+	a.inTray.Store(startHidden)
 	return wails.Run(&options.App{
 		Title: "Portern", Width: 1260, Height: 842, MinWidth: 960, MinHeight: 640, Frameless: true, HideWindowOnClose: true,
+		StartHidden:      startHidden,
 		BackgroundColour: options.NewRGB(246, 246, 247),
 		AssetServer:      &assetserver.Options{Assets: ui},
 		Bind:             []interface{}{a}, OnStartup: a.startup, OnShutdown: a.shutdown,
-		OnDomReady:         func(ctx context.Context) { a.startOnce.Do(func() { <-a.ready; a.changed(nil) }) },
-		Windows:            &win.Options{Theme: win.SystemDefault, WebviewUserDataPath: filepath.Join(dir, "WebView2"), OnResume: func() { go func() { <-a.ready; a.Refresh("") }() }},
-		DragAndDrop:        &options.DragAndDrop{DisableWebViewDrop: true},
-		SingleInstanceLock: &options.SingleInstanceLock{UniqueId: "f8bcfd98-1370-49a4-904e-7220c584f135", OnSecondInstanceLaunch: func(options.SecondInstanceData) { a.show() }},
+		OnDomReady: func(context.Context) {
+			a.startOnce.Do(func() {
+				<-a.ready
+				if startHidden && !a.tray.active.Load() {
+					a.show()
+					return
+				}
+				a.changed(nil)
+			})
+		},
+		Windows:     &win.Options{Theme: win.SystemDefault, WebviewUserDataPath: filepath.Join(dir, "WebView2"), OnResume: func() { go func() { <-a.ready; a.Refresh("") }() }},
+		DragAndDrop: &options.DragAndDrop{DisableWebViewDrop: true},
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId: "f8bcfd98-1370-49a4-904e-7220c584f135",
+			OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
+				if !isAutoStart(data.Args) {
+					a.show()
+				}
+			},
+		},
 	})
 }
 

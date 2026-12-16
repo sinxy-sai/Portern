@@ -118,6 +118,18 @@ Filename: "{app}\README.txt"; Description: "{cm:Guide}"; Flags: shellexec nowait
 [Code]
 const
   RuntimeKey = 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Command: String;
+begin
+  if CurUninstallStep <> usUninstall then Exit;
+  { Leave a portable copy's startup entry alone. }
+  if RegQueryStringValue(HKCU, RunKey, 'Portern', Command) and
+     (CompareText(Command, ExpandConstant('"{app}\Portern.exe" --autostart')) = 0) then
+    RegDeleteValue(HKCU, RunKey, 'Portern');
+end;
 
 function HasRuntimeAt(Root: Integer): Boolean;
 var

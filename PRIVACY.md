@@ -2,7 +2,7 @@
 
 [简体中文](#简体中文) · [Code signing policy](CODE_SIGNING.md) · [Maintainers](MAINTAINERS.md)
 
-**14 December 2026 · Windows installer and portable edition, v1.1.0**
+**16 December 2026 · Windows installer and portable edition, v1.1.1**
 
 Portern monitors the Linux servers you choose. No Portern account is required. The app has no built-in analytics, automatic update check or crash uploader. Portern does not send your SSH settings, server data or usage statistics to the maintainer. The interface and fonts ship with the app.
 
@@ -27,6 +27,8 @@ Both editions share `%LOCALAPPDATA%\Portern`. The JSON files are readable text. 
 
 Tray text and desktop notifications may show connection names and GPU status. Copying a path, GPU UUID or idle GPU indices puts the selected information on the Windows clipboard. Windows clipboard history or sync may retain it according to your settings.
 
+**开机启动** (Start at sign-in) is off by default. Enabling it saves the executable path and `--autostart` in the `Portern` value under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`. At sign-in Portern resumes active connections in the tray. Turning it off or uninstalling removes the entry if it points to that copy. Turn it off before deleting a portable copy.
+
 ## Your controls
 
 - Pause a connection to stop scheduled sampling. Manual tests and browsing can still connect. **免打扰** (Do not disturb) silences notifications while sampling and recording continue. Choose **退出监控** (Quit) in the tray to stop the app.
@@ -41,7 +43,7 @@ GitHub hosts the repository, downloads and reports under the [GitHub Privacy Sta
 
 ## 简体中文
 
-**Portern 隐私政策 · 2026 年 12 月 14 日 · 适用于 Windows v1.1.0 安装版和便携版**
+**Portern 隐私政策 · 2026 年 12 月 16 日 · 适用于 Windows v1.1.1 安装版和便携版**
 
 Portern 监控你选择的 Linux 服务器。使用时无需注册 Portern 账号。程序内置界面和字体，没有接入使用分析、自动更新检查或崩溃上报服务，不向维护者发送 SSH 配置、服务器数据或使用统计。
 
@@ -65,6 +67,8 @@ Portern 监控你选择的 Linux 服务器。使用时无需注册 Portern 账�
 | `WebView2` 目录 | 运行时配置与缓存。本地存储会记住上次选择的连接 ID、外观模式、侧栏展开状态、显卡布局和动效偏好，可能保留到清除整个数据目录。 |
 
 托盘提示和桌面通知可能显示连接名称与 GPU 状态。复制路径、GPU UUID 或空闲卡号时，所选信息会写入 Windows 剪贴板。系统可能按你的设置保留或同步剪贴板历史。
+
+**开机启动** 默认关闭。开启后，Portern 会将程序路径和 `--autostart` 参数写入当前用户注册表 `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `Portern` 值。登录 Windows 后，Portern 会在托盘恢复未暂停的连接。关闭开关或卸载时，只移除指向当前程序的启动项。删除便携版前请先关闭开关。
 
 ### 暂停与清除
 

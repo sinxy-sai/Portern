@@ -9,6 +9,8 @@ Windows 需要 OpenSSH 客户端和 Microsoft Edge WebView2 运行时。
    起始目录可用 ~ 或绝对路径。测试连接后保存。
 3. 在“资源监控”中查看状态。需要指定数量的空闲显卡时，打开“空闲提醒”。
 4. 关闭窗口后仍在系统托盘监控。再次启动可唤回窗口，右键托盘可完全退出。
+5. 如需登录 Windows 时自动在托盘监控，按 Ctrl+, 打开偏好设置，在“启动与监控”
+   中开启“开机启动”。默认关闭。移动或删除便携版前请先关闭此开关。
 
 更新或卸载前，右键托盘中的燕鸥图标，选择“退出监控”。更新时直接运行新版
 安装程序。卸载时在 Windows 设置的应用列表中搜索 Portern，选择“卸载”。
@@ -27,6 +29,10 @@ tray menu to quit before updating or uninstalling. Start the installed app
 from the Start menu. Uninstall it from Windows Settings > Apps. Both editions
 share the same data, which is kept on uninstall. See LICENSE, NOTICE and
 THIRD_PARTY_NOTICES.txt.
+
+To start in the tray at sign-in, press Ctrl+, and turn on 开机启动 under
+启动与监控. This is off by default. Turn it off before moving or deleting
+a portable copy.
 
 隐私政策 / Privacy policy
 https://github.com/sinxy-sai/Portern/blob/main/PRIVACY.md

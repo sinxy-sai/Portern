@@ -63,7 +63,13 @@ export type NodeState = {
 export type Alias = { host: string; config: string; root: string }
 export type Entry = { name: string; kind: string; size: number; mtime: number }
 export type Activity = { at: number; serverId: string; name: string; kind: string; message: string }
-export type View = { nodes: NodeState[]; events: Activity[] | null; quiet: boolean; warning: string }
+export type View = {
+  nodes: NodeState[]
+  events: Activity[] | null
+  quiet: boolean
+  inTray: boolean
+  warning: string
+}
 export type Page = 'monitor' | 'files' | 'servers' | 'events' | 'settings'
 export type Theme = 'system' | 'light' | 'dark'
 
@@ -73,6 +79,8 @@ interface Bridge {
   Save(s: Server): Promise<string>
   Remove(id: string): Promise<void>
   Quiet(on: boolean): Promise<void>
+  AutoStart(): Promise<boolean>
+  SetAutoStart(on: boolean): Promise<void>
   Refresh(id: string): Promise<void>
   Test(s: Server): Promise<Sample>
   History(id: string): Promise<Point[] | null>

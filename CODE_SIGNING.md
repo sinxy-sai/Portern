@@ -2,7 +2,7 @@
 
 [简体中文](#简体中文) · [Privacy policy](PRIVACY.md) · [Maintainers and responsibilities](MAINTAINERS.md)
 
-**14 December 2026 · [Portern v1.1.0](https://github.com/sinxy-sai/Portern/releases/tag/v1.1.0) and [v1.0.0](https://github.com/sinxy-sai/Portern/releases/tag/v1.0.0) are unsigned.** Neither the Windows installer nor `Portern.exe` in either edition carries an Authenticode signature. Portern has applied to the [SignPath Foundation](https://signpath.org/terms). No release has been signed through this program.
+**16 December 2026 · Portern v1.1.1, [v1.1.0](https://github.com/sinxy-sai/Portern/releases/tag/v1.1.0) and [v1.0.0](https://github.com/sinxy-sai/Portern/releases/tag/v1.0.0) are unsigned.** The Windows installer and `Portern.exe` in both editions ship without an Authenticode signature. Portern has applied to the [SignPath Foundation](https://signpath.org/terms). No release has been signed through this program.
 
 ## Check a download
 
@@ -24,7 +24,7 @@ Get-AuthenticodeSignature -LiteralPath .\Portern-Setup-x64.exe |
     Select-Object Status, @{Name='Publisher'; Expression={$_.SignerCertificate.Subject}}
 ```
 
-For v1.1.0 and v1.0.0, expect `NotSigned`. For any release advertised as signed, check for `Valid` and the publisher named in its release notes. If a digest, signature or publisher differs from the release notes, stop and [report it privately](SECURITY.md).
+For v1.1.1, v1.1.0 and v1.0.0, expect `NotSigned`. For any release advertised as signed, check for `Valid` and the publisher named in its release notes. If a digest, signature or publisher differs from the release notes, stop and [report it privately](SECURITY.md).
 
 ## Who can approve a release
 
@@ -47,15 +47,15 @@ Under that program the signing certificate identifies SignPath Foundation as pub
 
 ## 简体中文
 
-**代码签名政策 · 2026 年 12 月 14 日**
+**代码签名政策 · 2026 年 12 月 16 日**
 
-[Portern v1.1.0](https://github.com/sinxy-sai/Portern/releases/tag/v1.1.0) 和 [v1.0.0](https://github.com/sinxy-sai/Portern/releases/tag/v1.0.0) 的 Windows 安装程序和两个版本中的 `Portern.exe` 均未签名。项目已申请 [SignPath Foundation 开源签名服务](https://signpath.org/terms)，尚无版本通过该服务签名。上方英文署名仅供未来实际使用该服务的版本采用。
+Portern v1.1.1、[v1.1.0](https://github.com/sinxy-sai/Portern/releases/tag/v1.1.0) 和 [v1.0.0](https://github.com/sinxy-sai/Portern/releases/tag/v1.0.0) 的 Windows 安装程序、安装版和便携版中的 `Portern.exe` 均未签名。项目已申请 [SignPath Foundation 开源签名服务](https://signpath.org/terms)，尚无版本通过该服务签名。上方英文署名仅供未来实际使用该服务的版本采用。
 
 ### 下载校验
 
 从 [GitHub Releases](https://github.com/sinxy-sai/Portern/releases) 下载所选安装包或便携 ZIP 及对应的 `.sha256` 文件。按[校验步骤](README.md#校验下载)比对哈希。哈希相同只能说明文件与发布的摘要一致，不能证明发布者身份。
 
-用上方第二段 PowerShell 命令查看安装程序的签名。便携版请将命令中的文件路径改为解压后的 `Portern.exe` 路径。v1.1.0 和 v1.0.0 预期显示 `NotSigned`。对标明已签名的版本，请确认状态为 `Valid` 且发布者与该版说明一致。摘要、签名或发布者异常时，请停止运行并[私下报告](SECURITY.md)。
+用上方第二段 PowerShell 命令查看安装程序的签名。便携版请将命令中的文件路径改为解压后的 `Portern.exe` 路径。v1.1.1、v1.1.0 和 v1.0.0 预期显示 `NotSigned`。对标明已签名的版本，请确认状态为 `Valid` 且发布者与该版说明一致。摘要、签名或发布者异常时，请停止运行并[私下报告](SECURITY.md)。
 
 ### 职责与后续签名条件
 

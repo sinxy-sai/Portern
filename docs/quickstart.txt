@@ -11,6 +11,8 @@ Windows 需要 OpenSSH 客户端和 Microsoft Edge WebView2 运行时。
 4. 关闭窗口后仍在系统托盘监控。再次启动可唤回窗口，右键托盘可完全退出。
 5. 如需登录 Windows 时自动在托盘监控，按 Ctrl+, 打开偏好设置，在“启动与监控”
    中开启“开机启动”。默认关闭。移动或删除便携版前请先关闭此开关。
+6. 如果 TUN 返回虚拟 IP，可在“编辑连接”开启“TUN 兼容模式”，测试后保存。
+   默认关闭。检测到虚拟 IP 时，通过阿里公共 DNS 加密查询第一跳域名。
 
 更新或卸载前，右键托盘中的燕鸥图标，选择“退出监控”。更新时直接运行新版
 安装程序。卸载时在 Windows 设置的应用列表中搜索 Portern，选择“卸载”。
@@ -33,6 +35,10 @@ THIRD_PARTY_NOTICES.txt.
 To start in the tray at sign-in, press Ctrl+, and turn on 开机启动 under
 启动与监控. This is off by default. Turn it off before moving or deleting
 a portable copy.
+
+TUN compatibility (TUN 兼容模式) is off by default. Enable it in the connection
+editor to query the first hop via AliDNS over HTTPS when a fake IPv4 address
+is detected. Test and save the connection.
 
 隐私政策 / Privacy policy
 https://github.com/sinxy-sai/Portern/blob/main/PRIVACY.md

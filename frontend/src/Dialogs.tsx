@@ -174,6 +174,19 @@ export function Editor({ server, close, save }: Props) {
               {field('config', 'SSH 配置文件', '可选，默认 ~/.ssh/config')}
               {field('identity', '私钥文件', '可选，默认使用 OpenSSH 配置或 ssh-agent')}
             </details>
+            <div className="setting">
+              <div>
+                <b>TUN 兼容模式</b>
+                <p>
+                  检测到虚拟 IP 时，通过阿里公共 DNS 加密查询直连主机或首个跳板机的域名。原 SSH 配置保持不变。
+                </p>
+              </div>
+              <Toggle
+                label="TUN 兼容模式"
+                on={s.tunCompat}
+                change={() => change({ tunCompat: !s.tunCompat })}
+              />
+            </div>
             <p className="helper">
               支持 Linux 主机。请使用可信的本机配置，首次连接需先在 OpenSSH 核对主机指纹并配置免交互登录。
             </p>

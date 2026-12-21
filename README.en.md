@@ -18,10 +18,12 @@ Portern monitors multiple Linux hosts over SSH from the Windows system tray. Che
 
 ## Quick start
 
-1. Download `Portern-Setup-x64.exe` and its `.sha256` file from [Releases](https://github.com/sinxy-sai/Portern/releases/latest). **The v1.1.1 installer and application are unsigned.** Follow the [Code signing policy](CODE_SIGNING.md) to verify your download. Run the installer, choose whether to create a desktop shortcut, and launch Portern from Start. Setup checks for WebView2 Runtime and OpenSSH Client. For portable use, extract the Windows x64 ZIP instead.
+1. Download `Portern-Setup-x64.exe` and its `.sha256` file from [Releases](https://github.com/sinxy-sai/Portern/releases/latest). **The v1.1.2 installer and application are unsigned.** Follow the [Code signing policy](CODE_SIGNING.md) to verify your download. Run the installer, choose whether to create a desktop shortcut, and launch Portern from Start. Setup checks for WebView2 Runtime and OpenSSH Client. For portable use, extract the Windows x64 ZIP instead.
 2. Verify the server fingerprint with its administrator. Check that your trusted SSH configuration works without a prompt, for example `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes lab-gpu 'echo ready'`. You can use a key, ssh-agent and a configured ProxyJump.
 3. Start `Portern.exe`. Choose **添加服务器** (Add server), select an alias or enter a host, and set the starting directory to `~` or an absolute path. Test with **测试连接**, then save. The disk reading is for the filesystem containing that directory.
 4. Choose **空闲提醒** (Idle alert) to set a GPU target. Close the window to keep monitoring. Click the tray icon or launch Portern again to bring it back. Choose **退出监控** in the tray menu to quit.
+
+If SSH disconnects before authentication with TUN enabled, open **编辑连接** (Edit connection), turn on [**TUN 兼容模式** (TUN compatibility)](docs/tun-compat.png), test and save. This per-connection option defaults to off. For each new connection, Portern uses `ssh -G` to identify the host reached from this PC, typically the first jump host with `ProxyJump`. Only when the system resolves its domain into `198.18.0.0/15` does Portern request an IPv4 address from AliDNS over HTTPS. A temporary configuration preserves host key verification without editing your SSH files. Custom `ProxyCommand` and IPv6-only connections still use OpenSSH unchanged. Local routing rules still apply.
 
 Remote Linux hosts need SSH, `/proc`, `sh`, `awk`, `df` and fractional `sleep`. Directory listing uses GNU `find` or compatible `stat`. NVIDIA GPU support requires `nvidia-smi`. No persistent agent is installed on the server.
 

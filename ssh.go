@@ -34,7 +34,29 @@ func startDir(s Server) string {
 	return "cd " + quote(s.Root) + " || exit 71; "
 }
 
-func sshCommand(ctx context.Context, s Server, body string, stream bool) (*exec.Cmd, error) {
+func openSSH(ctx context.Context, args ...string) *exec.Cmd {
+	bin := filepath.Join(os.Getenv("SystemRoot"), "System32", "OpenSSH", "ssh.exe")
+	if _, err := os.Stat(bin); err != nil {
+		bin = "ssh.exe"
+	}
+	cmd := exec.CommandContext(ctx, bin, args...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	cmd.WaitDelay = 2 * time.Second
+	return cmd
+}
+
+type sshProcess struct {
+	*exec.Cmd
+	overlay string
+}
+
+func (p *sshProcess) releaseConfig() {
+	if p.overlay != "" && os.Remove(p.overlay) == nil {
+		p.overlay = ""
+	}
+}
+
+func sshCommand(ctx context.Context, s Server, body string, stream bool) (*sshProcess, error) {
 	if err := s.validate(); err != nil {
 		return nil, err
 	}
@@ -44,18 +66,17 @@ func sshCommand(ctx context.Context, s Server, body string, stream bool) (*exec.
 	if !stream {
 		args = append(args, "-n")
 	}
-	for _, item := range [][2]string{{"-F", s.Config}, {"-i", s.Identity}} {
-		if item[1] == "" {
+	config := localPath(s.Config)
+	for _, p := range []string{config, localPath(s.Identity)} {
+		if p == "" {
 			continue
 		}
-		p := localPath(item[1])
 		if f, err := os.Stat(p); err != nil || !f.Mode().IsRegular() {
 			return nil, errors.New("找不到 SSH 配置或密钥文件，请检查本地路径")
 		}
-		args = append(args, item[0], p)
 	}
 	if s.Identity != "" {
-		args = append(args, "-o", "IdentitiesOnly=yes")
+		args = append(args, "-i", localPath(s.Identity), "-o", "IdentitiesOnly=yes")
 	}
 	if s.Port > 0 {
 		args = append(args, "-p", strconv.Itoa(s.Port))
@@ -63,16 +84,23 @@ func sshCommand(ctx context.Context, s Server, body string, stream bool) (*exec.
 	if s.User != "" {
 		args = append(args, "-l", s.User)
 	}
+	var overlay string
+	if s.TUNCompat {
+		var err error
+		overlay, err = tunConfig(ctx, config, s.Host, args)
+		if err != nil {
+			return nil, err
+		}
+		if overlay != "" {
+			config = overlay
+		}
+	}
+	if config != "" {
+		args = append(args, "-F", config)
+	}
 	body = strings.ReplaceAll(body, "\r\n", "\n")
 	args = append(args, "--", s.Host, startDir(s)+"exec sh -c "+quote(body))
-	bin := filepath.Join(os.Getenv("SystemRoot"), "System32", "OpenSSH", "ssh.exe")
-	if _, err := os.Stat(bin); err != nil {
-		bin = "ssh.exe"
-	}
-	cmd := exec.CommandContext(ctx, bin, args...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
-	cmd.WaitDelay = 2 * time.Second
-	return cmd, nil
+	return &sshProcess{openSSH(ctx, args...), overlay}, nil
 }
 
 // Refuse unbounded output from an unexpected login banner or remote utility.
@@ -133,6 +161,7 @@ func oneShot(parent context.Context, s Server, body string, max int) ([]byte, er
 	if err != nil {
 		return nil, err
 	}
+	defer cmd.releaseConfig()
 	out, log := &limitedBuffer{max: max}, &limitedBuffer{max: 32768}
 	cmd.Stdout = out
 	cmd.Stderr = log
@@ -171,7 +200,7 @@ func readSample(reader *bufio.Scanner) (*Sample, error) {
 // The only bytes written to stdin are fixed ticks. One SSH login per live
 // connection, no remote daemon or independent polling loop after disconnect.
 type session struct {
-	cmd     *exec.Cmd
+	cmd     *sshProcess
 	cancel  context.CancelFunc
 	input   io.WriteCloser
 	scanner *bufio.Scanner
@@ -189,6 +218,11 @@ done`
 		cancel()
 		return nil, err
 	}
+	defer func() {
+		if cmd.Process == nil {
+			cmd.releaseConfig()
+		}
+	}()
 	input, err := cmd.StdinPipe()
 	if err != nil {
 		cancel()
@@ -211,6 +245,7 @@ done`
 func (c *session) close() error {
 	c.input.Close()
 	c.cancel()
+	defer c.cmd.releaseConfig()
 	return c.cmd.Wait()
 }
 
@@ -225,6 +260,8 @@ func (c *session) next(timeout time.Duration) (*Sample, error) {
 	}
 	timedOut := !alarm.Stop()
 	if err == nil && !timedOut {
+		// All ProxyJump children have consumed -F by the first sample.
+		c.cmd.releaseConfig()
 		return result, nil
 	}
 	waitErr := c.close()

@@ -18,18 +18,19 @@ import (
 
 // Port zero and an empty user defer to the selected OpenSSH configuration.
 type Server struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Host     string `json:"host"`
-	User     string `json:"user"`
-	Port     int    `json:"port"`
-	Config   string `json:"config"`
-	Identity string `json:"identity"`
-	Root     string `json:"root"`
-	Interval int    `json:"interval"`
-	Paused   bool   `json:"paused"`
-	Alert    int    `json:"alert"`
-	Notify   bool   `json:"notify"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Host      string `json:"host"`
+	User      string `json:"user"`
+	Port      int    `json:"port"`
+	Config    string `json:"config"`
+	Identity  string `json:"identity"`
+	Root      string `json:"root"`
+	Interval  int    `json:"interval"`
+	Paused    bool   `json:"paused"`
+	Alert     int    `json:"alert"`
+	Notify    bool   `json:"notify"`
+	TUNCompat bool   `json:"tunCompat"`
 }
 
 type Settings struct {

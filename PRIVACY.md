@@ -2,7 +2,7 @@
 
 [简体中文](#简体中文) · [Code signing policy](CODE_SIGNING.md) · [Maintainers](MAINTAINERS.md)
 
-**16 December 2026 · Windows installer and portable edition, v1.1.1**
+**21 December 2026 · Windows installer and portable edition, v1.1.2**
 
 Portern monitors the Linux servers you choose. No Portern account is required. The app has no built-in analytics, automatic update check or crash uploader. Portern does not send your SSH settings, server data or usage statistics to the maintainer. The interface and fonts ship with the app.
 
@@ -11,6 +11,8 @@ Portern monitors the Linux servers you choose. No Portern account is required. T
 - A new profile starts empty. The connection editor reads explicit `Host` aliases from `~/.ssh/config` and `~/.ssh/*.conf` on your PC. Discovering an alias does not initiate a login.
 - **Test connection** requests one sample, even before you save. Saving an active connection starts monitoring. On launch Portern resumes active connections and retries failures automatically. Closing the window keeps monitoring in the tray.
 - Local OpenSSH handles authentication and host key checks. The target receives the SSH login, requested paths and shell commands. Your SSH configuration can involve jump hosts or other commands. Use trusted configurations and authorized hosts only. Server and jump host operators may keep connection logs.
+- **TUN compatibility** is off by default and saved per connection. When enabled, tests, monitoring and browsing check the first hop with `ssh -G` and the system resolver on each new connection. If its hostname resolves into `198.18.0.0/15`, Portern requests its IPv4 address from [AliDNS](https://alidns.com/) over HTTPS. The service may see the query name, source IP and timing. The request contains no SSH credentials, paths, metrics or downstream hostnames. Keep the option off if the first hop must stay private.
+- To use the returned address, Portern creates a current-user-only `portern-ssh-*.conf` in the Windows temporary folder. It contains first-hop settings and references to local SSH files. Portern removes it after the first streamed sample or when the command ends. An abrupt exit may leave a temporary file behind. Your original SSH configuration is unchanged.
 - The [sampler](remote/sample.sh) reads CPU, load, uptime, memory, disk space and network byte counters. On NVIDIA systems it also requests GPU identifiers, hardware readings and compute process IDs and memory usage to determine availability. It installs no remote agent.
 - Opening the [directory browser](remote/list.sh) requests names, types, sizes and modification times, including hidden entries. Hiding entries filters the display locally. Listings stay in page memory. The browser does not fetch file contents or change remote files.
 
@@ -43,7 +45,7 @@ GitHub hosts the repository, downloads and reports under the [GitHub Privacy Sta
 
 ## 简体中文
 
-**Portern 隐私政策 · 2026 年 12 月 16 日 · 适用于 Windows v1.1.1 安装版和便携版**
+**Portern 隐私政策 · 2026 年 12 月 21 日 · 适用于 Windows v1.1.2 安装版和便携版**
 
 Portern 监控你选择的 Linux 服务器。使用时无需注册 Portern 账号。程序内置界面和字体，没有接入使用分析、自动更新检查或崩溃上报服务，不向维护者发送 SSH 配置、服务器数据或使用统计。
 
@@ -52,6 +54,8 @@ Portern 监控你选择的 Linux 服务器。使用时无需注册 Portern 账�
 - 新建配置时连接列表为空。连接编辑器在本机读取 `~/.ssh/config` 和 `~/.ssh/*.conf` 中明确列出的 `Host` 别名。发现别名不会触发登录。
 - 点击 **测试连接** 会立即采样一次，即使还没有保存。保存启用的连接后开始监控。启动应用时会恢复未暂停的连接，失败后自动重试。关闭窗口后托盘仍会继续监控。
 - 本机 OpenSSH 负责认证和主机密钥校验。目标服务器会收到登录请求、指定的路径和 Shell 命令。SSH 配置可能使用跳板机或调用其他命令。请只使用可信配置和获准访问的主机。服务器和跳板机可能记录连接日志。
+- **TUN 兼容模式** 按连接保存，默认关闭。开启后，测试、监控或浏览目录每次新建连接时，会用 `ssh -G` 和系统 DNS 检查直连主机或首个跳板机。仅当其域名解析到 `198.18.0.0/15` 时，才会通过 HTTPS 向[阿里公共 DNS](https://alidns.com/) 查询 IPv4 地址。服务方可能看到查询域名、来源 IP 和时间。请求不包含 SSH 凭据、文件路径、监控指标或后续主机名。如果第一跳域名不能外发，请保持关闭。
+- 使用查询结果时，Portern 在 Windows 临时目录创建仅当前用户可访问的 `portern-ssh-*.conf`，内容为第一跳连接选项和原配置文件路径。收到首次流式采样或命令结束后清除，异常退出时可能残留。原 SSH 配置保持不变。
 - [采样脚本](remote/sample.sh)读取 CPU、负载、运行时长、内存、磁盘空间和网络字节计数。对支持的 NVIDIA 设备，还会查询 GPU 标识、硬件读数、计算进程 ID 及显存占用，用于判断空闲状态。服务器上无需安装常驻程序。
 - [目录浏览](remote/list.sh)按需读取名称、类型、大小和修改时间，包含隐藏项。隐藏项在本机界面中过滤。清单保留在页面内存中，不读取文件正文，也不修改远端文件。
 

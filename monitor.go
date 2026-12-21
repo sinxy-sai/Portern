@@ -280,7 +280,8 @@ func (m *monitor) save(s Server) (string, error) {
 	}
 	m.config = cfg
 	w := m.workers[s.ID]
-	if w != nil && sameSource(w.status.Server, s) && w.status.Server.Paused == s.Paused && w.status.Server.Interval == s.Interval {
+	if w != nil && sameSource(w.status.Server, s) && w.status.Server.Paused == s.Paused &&
+		w.status.Server.Interval == s.Interval && w.status.Server.TUNCompat == s.TUNCompat {
 		if w.status.Server.Alert != s.Alert {
 			w.detector.fired = false
 			w.detector.previous = nil

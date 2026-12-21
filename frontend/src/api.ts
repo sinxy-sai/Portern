@@ -11,6 +11,7 @@ export type Server = {
   paused: boolean
   alert: number
   notify: boolean
+  tunCompat: boolean
 }
 export type GPU = {
   index: number
@@ -119,6 +120,7 @@ export const fresh = (): Server => ({
   alert: 0,
   paused: false,
   notify: true,
+  tunCompat: false,
 })
 export const statuses = { online: '在线', connecting: '连接中', offline: '未连接', paused: '已暂停' }
 export const gpuStates = { idle: '空闲', busy: '占用', unknown: '未知' }

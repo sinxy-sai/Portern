@@ -15,7 +15,10 @@ func TestLiveReadOnly(t *testing.T) {
 	if os.Getenv("PORTERN_LIVE_TEST") != "1" || host == "" {
 		t.Skip("set PORTERN_LIVE_TEST=1 and PORTERN_TEST_HOST to opt in")
 	}
-	s := Server{Name: "Integration", Host: host, Config: os.Getenv("PORTERN_TEST_CONFIG"), Root: os.Getenv("PORTERN_TEST_ROOT"), Interval: 30}
+	s := Server{
+		Name: "Integration", Host: host, Config: os.Getenv("PORTERN_TEST_CONFIG"),
+		Root: os.Getenv("PORTERN_TEST_ROOT"), Interval: 30, TUNCompat: os.Getenv("PORTERN_TEST_TUN") == "1",
+	}
 	if err := s.validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -25,6 +28,8 @@ func TestLiveReadOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	overlay := c.cmd.overlay
+	t.Logf("TUN compatibility: %t, temporary first-hop override: %t", s.TUNCompat, overlay != "")
 	for range 2 {
 		snap, err := c.next(40 * time.Second)
 		if err != nil {
@@ -36,6 +41,11 @@ func TestLiveReadOnly(t *testing.T) {
 		}
 	}
 	c.close()
+	if overlay != "" {
+		if _, err := os.Stat(overlay); !os.IsNotExist(err) {
+			t.Error("temporary SSH config was not cleaned up")
+		}
+	}
 	body, _ := directoryBody("")
 	files, err := oneShot(ctx, s, body, 8<<20)
 	if err != nil {

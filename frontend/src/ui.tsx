@@ -153,6 +153,7 @@ export function Toggle({
 }) {
   return (
     <button
+      type="button"
       className={'toggle' + (on ? ' on' : '')}
       aria-label={label}
       role="switch"

@@ -640,6 +640,13 @@ select:focus {
   font-size: 12px;
   line-height: 1.65;
 }
+.form .setting {
+  padding: 0;
+}
+.form .setting p {
+  margin-top: 2px;
+  line-height: 1.55;
+}
 .alerts .target {
   display: flex;
   align-items: center;

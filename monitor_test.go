@@ -148,14 +148,20 @@ func TestSavedConnections(t *testing.T) {
 	}
 	s.ID = id
 	s.Name = "renamed"
+	original := m.workers[id]
+	original.status.Last = fixture(t, gpuData)
+	s.TUNCompat = true
 	if _, err = m.save(s); err != nil {
 		t.Fatal(err)
+	}
+	if m.workers[id] == original || m.workers[id].status.Last != original.status.Last {
+		t.Fatal("changing TUN mode should restart the worker and retain its last sample")
 	}
 	if err = m.quiet(true); err != nil {
 		t.Fatal(err)
 	}
 	cfg, err := readSettings(dir)
-	if err != nil || len(cfg.Servers) != 1 || cfg.Servers[0].Name != s.Name || !cfg.Quiet {
+	if err != nil || len(cfg.Servers) != 1 || cfg.Servers[0].Name != s.Name || !cfg.Servers[0].TUNCompat || !cfg.Quiet {
 		t.Fatal(cfg, err)
 	}
 	if err = m.remove(id); err != nil {
